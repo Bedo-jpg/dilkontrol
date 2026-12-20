@@ -1,0 +1,5 @@
+{
+  "cart": { "items": "{{ count }} ürün", "pay": "Şimdi öde" },
+  "greeting": "Merhaba, {name}!",
+  "menu": "Menü"
+}

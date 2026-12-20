@@ -1,0 +1,15 @@
+{
+  "name": "dilkontrol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compare JSON translation keys and named placeholders offline.",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "compare.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

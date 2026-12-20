@@ -1,0 +1,5 @@
+{
+  "cart": { "items": "{{adet}} ürün", "pay": " " },
+  "greeting": "Merhaba, {name}!",
+  "old": "Eski"
+}

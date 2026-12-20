@@ -1,0 +1,77 @@
+# DilKontrol
+
+Catch missing JSON translations and broken placeholders before release.
+Runs offline with Node.js 20+ and no dependencies. Works with any language pair.
+
+[Türkçe kullanım](#türkçe-kullanım) · [Examples](examples) · [Tests](test)
+
+## Try it
+
+Download the repository, open a terminal in its root and run these commands.
+The second comparison intentionally fails.
+
+```sh
+node cli.js examples/en.json examples/tr.json
+node cli.js examples/en.json examples/tr-broken.json
+```
+
+The example changes the variable name in `{{count}} items` to `{{adet}}`.
+The application still supplies `count`, so the translated string may lose the number.
+
+```text
+placeholder "/cart/items" expected ["{{count}}"], got ["{{adet}}"]
+blank "/cart/pay"
+missing "/menu"
+extra "/old"
+Issues: 4
+```
+
+## Türkçe kullanım
+
+Kaynak dosyayı ilk sıraya, kontrol edilecek çeviriyi ikinci sıraya yaz.
+Dosyalar bilgisayarında kalır. Program dosyaları değiştirmez.
+
+```sh
+node cli.js examples/en.json examples/tr.json
+node cli.js --json examples/en.json examples/tr-broken.json
+```
+
+| Kod | Anlamı |
+| --- | --- |
+| `missing` | Çeviride bir anahtar eksik. |
+| `extra` | Çeviride kaynakta bulunmayan bir anahtar var. |
+| `blank` | Kaynaktaki metnin çevirisi boş. |
+| `type` | Bir dosyada metin olan değer diğerinde nesne. |
+| `placeholder` | Değişkenin adı, parantez biçimi veya tekrar sayısı farklı. |
+
+Örneğin `{{count}} items` için `{{count}} ürün` geçerlidir.
+Çıkış kodu 0 ise sorun bulunmadı, 1 ise çeviride fark var, 2 ise komutu veya dosyaları kontrol et.
+Program çevirinin anlamını değerlendirmez.
+
+## Automation and scope
+
+Use `node cli.js --json source.json target.json` in a build. Exit codes are
+**0** for a match, **1** for findings, and **2** for usage or input errors.
+JSON output contains an `issues` array or an `error` string. Paths use JSON Pointer
+escaping. A missing subtree generates one finding at its root.
+
+For Node.js, call `const { compare } = require('./compare.js')` and pass two parsed
+objects to `compare(source, target)`. It returns an array and throws on invalid input.
+
+- UTF-8 JSON objects may contain strings and nested objects. Arrays, nulls and other leaf types are rejected. Duplicate keys follow JSON.parse rules, with the last value winning.
+- Simple tokens such as `{name}`, `{{ user.id }}` and `{0}` may move. Names are case-sensitive. Counts and brace style must match.
+- This is a structural check. ICU plurals, escaping rules, format expressions and printf strings are outside its scope. Complex messages may give misleading results.
+
+## Contributing
+
+Run `node --test` from the repository root. When reporting a bug, include two
+small, anonymized JSON snippets, your Node version and the expected result.
+For a fix, include a regression test. Issues in Turkish or English are welcome.
+
+### Roadmap
+
+- Compare one source file with multiple target locales in one run.
+- Let teams allow specific extra keys through an explicit ignore list.
+- Add an offline browser interface for translators.
+
+MIT licensed. Initial implementation and tests were developed with Codex assistance.
