@@ -24,8 +24,16 @@ function tokens(text) {
   return (text.match(pattern) || []).map(t => t.replace(/\s/g, '')).sort();
 }
 
-function compare(source, target) {
+function createChecker(source) {
   validate(source, 'source');
+  return target => compareTarget(source, target);
+}
+
+function compare(source, target) {
+  return createChecker(source)(target);
+}
+
+function compareTarget(source, target) {
   validate(target, 'target');
   const issues = [];
   function visit(left, right, parent) {
@@ -55,4 +63,4 @@ function compare(source, target) {
   return issues;
 }
 
-module.exports = { compare };
+module.exports = { compare, createChecker };

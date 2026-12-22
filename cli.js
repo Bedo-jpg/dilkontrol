@@ -2,8 +2,8 @@
 'use strict';
 
 const { readFileSync } = require('node:fs');
-const { compare } = require('./compare.js');
-const usage = 'Usage: node cli.js [--json] <source.json> <target.json>';
+const { createChecker } = require('./compare.js');
+const usage = 'Usage: node cli.js [--json] <source.json> <target.json> [more-targets.json ...]';
 
 function read(path) {
   const data = readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
@@ -14,6 +14,20 @@ function read(path) {
   }
 }
 
+function printResult(result) {
+  if (result.error) {
+    console.error(JSON.stringify(result.error));
+    return;
+  }
+  for (const item of result.issues) {
+    const details = item.code === 'placeholder'
+      ? ' expected ' + JSON.stringify(item.expected) + ', got ' + JSON.stringify(item.actual)
+      : '';
+    console.log(item.code + ' ' + JSON.stringify(item.path) + details);
+  }
+  console.log('Issues: ' + result.issues.length);
+}
+
 function run(args) {
   if (args.length === 1 && ['-h', '--help'].includes(args[0])) {
     console.log(usage);
@@ -22,22 +36,36 @@ function run(args) {
   const json = args.includes('--json');
   const files = args.filter(arg => arg !== '--json');
   try {
-    if (files.length !== 2 || files.some(arg => arg.startsWith('-'))) {
+    if (files.length < 2 || files.some(arg => arg.startsWith('-'))) {
       throw new Error(usage);
     }
-    const issues = compare(read(files[0]), read(files[1]));
-    if (json) {
-      console.log(JSON.stringify({ issues }, null, 2));
-    } else {
-      for (const item of issues) {
-        const details = item.code === 'placeholder'
-          ? ' expected ' + JSON.stringify(item.expected) + ', got ' + JSON.stringify(item.actual)
-          : '';
-        console.log(item.code + ' ' + JSON.stringify(item.path) + details);
+    const [source, ...targets] = files;
+    const check = createChecker(read(source));
+    const batch = targets.length > 1;
+    const results = [];
+    let status = 0;
+    for (const file of targets) {
+      let result;
+      try {
+        const issues = check(read(file));
+        result = { issues };
+        if (issues.length) status = Math.max(status, 1);
+      } catch (error) {
+        result = { error: error.message };
+        status = 2;
       }
-      console.log('Issues: ' + issues.length);
+      if (json) {
+        results.push(batch ? { file, ...result } : result);
+      } else {
+        if (batch) {
+          const log = result.error ? console.error : console.log;
+          log(JSON.stringify(file));
+        }
+        printResult(result);
+      }
     }
-    return issues.length ? 1 : 0;
+    if (json) console.log(JSON.stringify(batch ? { results } : results[0], null, 2));
+    return status;
   } catch (error) {
     if (json) console.log(JSON.stringify({ error: error.message }));
     else console.error(JSON.stringify(error.message));

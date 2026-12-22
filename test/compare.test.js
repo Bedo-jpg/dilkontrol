@@ -84,3 +84,50 @@ test('CLI distinguishes usage and input errors from findings', () => {
   assert.match(JSON.parse(r.stdout).error, /Invalid JSON/);
   assert.equal(cli('examples/en.json', 'absent.json').status, 2);
 });
+
+test('single-target JSON keeps its original shape', () => {
+  const r = cli('--json', 'examples/en.json', 'examples/tr.json');
+  assert.deepEqual(JSON.parse(r.stdout), { issues: [] });
+});
+
+test('multiple matching targets exit 0 and identify each file in text output', () => {
+  const r = cli('examples/en.json', 'examples/tr.json', 'examples/fr.json');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), [
+    '"examples/tr.json"', 'Issues: 0', '"examples/fr.json"', 'Issues: 0'
+  ].join('\n'));
+});
+
+test('batch text keeps unreadable file errors separate from valid reports', () => {
+  const r = cli('examples/en.json', 'absent.json', 'examples/fr.json');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /^"absent\.json"\n/);
+  assert.equal(r.stdout.trim(), '"examples/fr.json"\nIssues: 0');
+});
+
+test('batch JSON keeps input order and findings even if the last file matches', () => {
+  const r = cli('--json', 'examples/en.json', 'examples/tr-broken.json', 'examples/tr.json');
+  assert.equal(r.status, 1);
+  const { results } = JSON.parse(r.stdout);
+  assert.deepEqual(results.map(item => [item.file, item.issues.length]), [
+    ['examples/tr-broken.json', 4], ['examples/tr.json', 0]
+  ]);
+});
+
+test('target errors take precedence and do not prevent later comparisons', () => {
+  const r = cli('--json', 'examples/en.json', 'cli.js', 'examples/tr-broken.json', 'examples/tr.json');
+  assert.equal(r.status, 2);
+  const { results } = JSON.parse(r.stdout);
+  assert.equal(results[0].file, 'cli.js');
+  assert.match(results[0].error, /Invalid JSON/);
+  assert.equal(results[1].issues.length, 4);
+  assert.deepEqual(results[2].issues, []);
+});
+
+test('an invalid source stops the batch with one error', () => {
+  const r = cli('--json', 'package.json', 'examples/tr.json', 'absent.json');
+  assert.equal(r.status, 2);
+  const output = JSON.parse(r.stdout);
+  assert.match(output.error, /source \/private/);
+  assert.equal(output.results, undefined);
+});

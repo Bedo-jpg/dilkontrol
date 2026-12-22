@@ -26,13 +26,27 @@ extra "/old"
 Issues: 4
 ```
 
+## Check several translations at once
+
+Put the source first, then list each target. The CLI reads the source once and
+reports each target in order. If one translation is unreadable or invalid,
+the remaining files still get checked. An invalid source stops the run.
+
+```sh
+node cli.js examples/en.json examples/tr.json examples/fr.json
+node cli.js --json examples/en.json examples/tr-broken.json examples/fr.json
+```
+
 ## Türkçe kullanım
 
-Kaynak dosyayı ilk sıraya, kontrol edilecek çeviriyi ikinci sıraya yaz.
+Kaynak dosyayı ilk sıraya, kontrol edilecek çevirileri peşine yaz.
+Program her dosya için ayrı sonuç verir. Okunamayan bir çeviri dosyasını
+bildirip sıradakine geçer. Kaynak dosya geçersizse işlem durur.
 Dosyalar bilgisayarında kalır. Program dosyaları değiştirmez.
 
 ```sh
 node cli.js examples/en.json examples/tr.json
+node cli.js examples/en.json examples/tr.json examples/fr.json
 node cli.js --json examples/en.json examples/tr-broken.json
 ```
 
@@ -52,8 +66,13 @@ Program çevirinin anlamını değerlendirmez.
 
 Use `node cli.js --json source.json target.json` in a build. Exit codes are
 **0** for a match, **1** for findings, and **2** for usage or input errors.
-JSON output contains an `issues` array or an `error` string. Paths use JSON Pointer
-escaping. A missing subtree generates one finding at its root.
+The highest exit code across all files wins. Paths use JSON Pointer escaping.
+A missing subtree generates one finding at its root.
+
+With `--json`, a single target returns an `issues` array or an `error` string
+inside an object. Multiple targets return a `results` array with one object per
+target containing `file` and either `issues` or `error`. Usage and source errors
+always return a single top-level `error`.
 
 For Node.js, call `const { compare } = require('./compare.js')` and pass two parsed
 objects to `compare(source, target)`. It returns an array and throws on invalid input.
@@ -70,7 +89,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Compare one source file with multiple target locales in one run.
 - Let teams allow specific extra keys through an explicit ignore list.
 - Add an offline browser interface for translators.
 
