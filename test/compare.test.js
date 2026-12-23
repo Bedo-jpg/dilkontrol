@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const { join } = require('node:path');
-const { compare } = require('../compare.js');
+const { compare, createChecker } = require('../compare.js');
 
 test('translated text and reordered variables pass', () => {
   assert.deepEqual(compare(
@@ -130,4 +130,54 @@ test('an invalid source stops the batch with one error', () => {
   const output = JSON.parse(r.stdout);
   assert.match(output.error, /source \/private/);
   assert.equal(output.results, undefined);
+});
+
+test('allowExtra matches exact escaped paths and leaves siblings visible', () => {
+  const target = { cart: { 'tax/~': 'KDV', tax: 'Tax', taxRate: '20' }, tax: 'Other' };
+  const options = { allowExtra: ['/cart/tax~1~0', '/cart/tax'] };
+  assert.deepEqual(compare({ cart: {} }, target, options), [
+    { path: '/cart/taxRate', code: 'extra' }, { path: '/tax', code: 'extra' }
+  ]);
+});
+
+test('allowExtra never masks required keys, value problems or invalid subtrees', () => {
+  const check = createChecker({ a: 'A', b: 'B', c: '{x}', d: {} },
+    { allowExtra: ['/a', '/b', '/c', '/d', '/local'] });
+  const target = { b: ' ', c: '{y}', d: 'D', local: { tax: 'KDV' } };
+  assert.deepEqual(check(target).map(i => i.code), ['missing', 'blank', 'placeholder', 'type']);
+  assert.throws(() => check({ local: { tax: 1 } }), /target \/local\/tax/);
+});
+
+test('checker copies the allow list and rejects malformed pointers', () => {
+  const allowExtra = ['/local'];
+  const check = createChecker({}, { allowExtra });
+  allowExtra.length = 0;
+  assert.deepEqual(check({ local: 'OK' }), []);
+  for (const bad of ['one', [null], [''], ['local'], ['/a~'], ['/a~2']]) {
+    assert.throws(() => createChecker({}, { allowExtra: bad }), /allowExtra/);
+  }
+});
+
+test('CLI reports extras by default and allows repeated paths across targets', () => {
+  const files = ['examples/en.json', 'examples/tr-local.json', 'examples/fr.json'];
+  const strict = cli('--json', ...files);
+  assert.equal(strict.status, 1);
+  assert.deepEqual(JSON.parse(strict.stdout).results[0].issues.map(i => i.path),
+    ['/cart/tax', '/currency']);
+  const allowed = cli('--allow-extra', '/cart/tax', '--json', ...files, '--allow-extra', '/currency');
+  assert.equal(allowed.status, 0);
+  assert.deepEqual(JSON.parse(allowed.stdout).results, files.slice(1).map(file => ({ file, issues: [] })));
+});
+
+test('CLI keeps unrelated findings and rejects missing or invalid paths', () => {
+  const files = ['examples/en.json', 'examples/tr-broken.json'];
+  const r = cli('--allow-extra', '/old', ...files);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /Issues: 3/);
+  assert.doesNotMatch(r.stdout, /extra "/);
+  for (const args of [[], ['old'], ['/old~7']]) {
+    const invalid = cli('--json', ...files, '--allow-extra', ...args);
+    assert.equal(invalid.status, 2);
+    assert.match(JSON.parse(invalid.stdout).error, /allow-extra|allowExtra/);
+  }
 });

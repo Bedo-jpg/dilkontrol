@@ -37,6 +37,21 @@ node cli.js examples/en.json examples/tr.json examples/fr.json
 node cli.js --json examples/en.json examples/tr-broken.json examples/fr.json
 ```
 
+## Allow extra keys for a locale
+
+The Turkish example adds a tax label and a currency name. The first command
+reports both as extra. The second accepts those two paths and exits with 0.
+
+```sh
+node cli.js examples/en.json examples/tr-local.json
+node cli.js --allow-extra /cart/tax --allow-extra /currency examples/en.json examples/tr-local.json
+```
+
+Repeat `--allow-extra` for each exact JSON Pointer. Use `~1` for a slash inside
+a key and `~0` for a tilde. The list applies to every target in the run.
+An extra object is reported once at its root, so allowing that path covers its
+subtree. All values still undergo validation. Only `extra` findings are affected.
+
 ## Türkçe kullanım
 
 Kaynak dosyayı ilk sıraya, kontrol edilecek çevirileri peşine yaz.
@@ -62,6 +77,17 @@ node cli.js --json examples/en.json examples/tr-broken.json
 Çıkış kodu 0 ise sorun bulunmadı, 1 ise çeviride fark var, 2 ise komutu veya dosyaları kontrol et.
 Program çevirinin anlamını değerlendirmez.
 
+Çeviriye özgü ek anahtarlar için `--allow-extra` seçeneğini her yol için tekrarla.
+Örneğin KDV etiketi ve para birimi için şu komutu kullanabilirsin.
+
+```sh
+node cli.js --allow-extra /cart/tax --allow-extra /currency examples/en.json examples/tr-local.json
+```
+
+İzinler komuttaki tüm çevirilere uygulanır ve yalnızca `extra` uyarılarını
+kaldırır. Ek bir nesnenin yoluna izin verirsen altındaki tüm anahtarlar da
+kapsama girer. Geçersiz değerler yine hata verir.
+
 ## Automation and scope
 
 Use `node cli.js --json source.json target.json` in a build. Exit codes are
@@ -76,6 +102,9 @@ always return a single top-level `error`.
 
 For Node.js, call `const { compare } = require('./compare.js')` and pass two parsed
 objects to `compare(source, target)`. It returns an array and throws on invalid input.
+To allow extra keys, use `compare(source, target, { allowExtra: ['/cart/tax'] })`.
+For repeated comparisons, `createChecker(source, options)` accepts the same options
+and returns a function that checks one target at a time.
 
 - UTF-8 JSON objects may contain strings and nested objects. Arrays, nulls and other leaf types are rejected. Duplicate keys follow JSON.parse rules, with the last value winning.
 - Simple tokens such as `{name}`, `{{ user.id }}` and `{0}` may move. Names are case-sensitive. Counts and brace style must match.
@@ -89,7 +118,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Let teams allow specific extra keys through an explicit ignore list.
 - Add an offline browser interface for translators.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

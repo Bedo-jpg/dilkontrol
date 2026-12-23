@@ -24,16 +24,24 @@ function tokens(text) {
   return (text.match(pattern) || []).map(t => t.replace(/\s/g, '')).sort();
 }
 
-function createChecker(source) {
+function createChecker(source, { allowExtra = [] } = {}) {
+  if (!Array.isArray(allowExtra)) throw new TypeError('allowExtra must be an array');
+  const allowed = new Set();
+  for (const path of allowExtra) {
+    if (typeof path !== 'string' || !path.startsWith('/') || /~(?![01])/.test(path)) {
+      throw new TypeError('Each allowExtra entry must be a JSON Pointer starting with /');
+    }
+    allowed.add(path);
+  }
   validate(source, 'source');
-  return target => compareTarget(source, target);
+  return target => compareTarget(source, target, allowed);
 }
 
-function compare(source, target) {
-  return createChecker(source)(target);
+function compare(source, target, options) {
+  return createChecker(source, options)(target);
 }
 
-function compareTarget(source, target) {
+function compareTarget(source, target, allowed) {
   validate(target, 'target');
   const issues = [];
   function visit(left, right, parent) {
@@ -43,7 +51,7 @@ function compareTarget(source, target) {
       if (!Object.hasOwn(right, key)) {
         issues.push({ path, code: 'missing' });
       } else if (!Object.hasOwn(left, key)) {
-        issues.push({ path, code: 'extra' });
+        if (!allowed.has(path)) issues.push({ path, code: 'extra' });
       } else if (typeof left[key] !== typeof right[key]) {
         issues.push({ path, code: 'type' });
       } else if (isMap(left[key])) {

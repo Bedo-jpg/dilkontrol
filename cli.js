@@ -3,7 +3,7 @@
 
 const { readFileSync } = require('node:fs');
 const { createChecker } = require('./compare.js');
-const usage = 'Usage: node cli.js [--json] <source.json> <target.json> [more-targets.json ...]';
+const usage = 'Usage: node cli.js [--json] [--allow-extra /path]... <source.json> <target.json> [more-targets.json ...]';
 
 function read(path) {
   const data = readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
@@ -34,13 +34,25 @@ function run(args) {
     return 0;
   }
   const json = args.includes('--json');
-  const files = args.filter(arg => arg !== '--json');
   try {
-    if (files.length < 2 || files.some(arg => arg.startsWith('-'))) {
-      throw new Error(usage);
+    const files = [];
+    const allowExtra = [];
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i];
+      if (arg === '--json') continue;
+      if (arg === '--allow-extra') {
+        const path = args[++i];
+        if (!path?.startsWith('/')) throw new Error('--allow-extra requires a path such as /cart/tax');
+        allowExtra.push(path);
+      } else if (arg.startsWith('-')) {
+        throw new Error(usage);
+      } else {
+        files.push(arg);
+      }
     }
+    if (files.length < 2) throw new Error(usage);
     const [source, ...targets] = files;
-    const check = createChecker(read(source));
+    const check = createChecker(read(source), { allowExtra });
     const batch = targets.length > 1;
     const results = [];
     let status = 0;

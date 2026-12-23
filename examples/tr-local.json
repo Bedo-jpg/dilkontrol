@@ -1,0 +1,10 @@
+{
+  "cart": {
+    "items": "{{count}} ürün",
+    "pay": "Şimdi öde",
+    "tax": "KDV dâhil"
+  },
+  "greeting": "Merhaba, {name}!",
+  "menu": "Menü",
+  "currency": "Türk lirası"
+}
