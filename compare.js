@@ -11,8 +11,11 @@ function pathOf(parent, key) {
 function validate(value, label, path = '') {
   if (path && typeof value === 'string') return;
   if (!isMap(value)) {
-    throw new TypeError(label + ' ' + (path || '(root)') +
+    const error = new TypeError(label + ' ' + (path || '(root)') +
       (path ? ' must be a string or object' : ' must be an object'));
+    error.side = label;
+    error.path = path;
+    throw error;
   }
   for (const [key, child] of Object.entries(value)) {
     validate(child, label, pathOf(path, key));
@@ -71,4 +74,6 @@ function compareTarget(source, target, allowed) {
   return issues;
 }
 
-module.exports = { compare, createChecker };
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { compare, createChecker };
+}

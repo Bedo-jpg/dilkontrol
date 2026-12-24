@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>DilKontrol · JSON çeviri kontrolü</title>
+  <link rel="stylesheet" href="browser.css">
+  <script defer src="compare.js"></script>
+  <script defer src="browser.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <strong class="brand"><span aria-hidden="true">{✓}</span> DilKontrol</strong>
+    <span class="privacy">Çevrimdışı · Dosyalar cihazında kalır</span>
+  </div></header>
+  <main class="wrap">
+    <h1>Çevirileri karşılaştır</h1>
+    <p>İki JSON dosyası seç veya metinleri yapıştır. Eksik anahtarları, boş metinleri ve değişken hatalarını bul.</p>
+    <noscript>Bu aracı kullanmak için tarayıcında JavaScript'i etkinleştir.</noscript>
+    <div class="editors">
+      <section>
+        <div class="bar">
+          <label for="source">Kaynak</label>
+          <label class="picker">Dosya seç<input type="file" accept=".json,application/json" id="sourceFile" aria-label="Kaynak dosyası seç"></label>
+        </div>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Kaynak JSON metnini yapıştır"></textarea>
+        <small id="sourceName"></small>
+      </section>
+      <section>
+        <div class="bar">
+          <label for="target">Çeviri</label>
+          <label class="picker">Dosya seç<input type="file" accept=".json,application/json" id="targetFile" aria-label="Çeviri dosyası seç"></label>
+        </div>
+        <textarea id="target" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Çeviri JSON metnini yapıştır"></textarea>
+        <small id="targetName"></small>
+      </section>
+    </div>
+    <div class="actions">
+      <button id="run" disabled>Karşılaştır <span aria-hidden="true">→</span></button>
+      <button id="sample">Örneği yükle</button>
+      <button id="clear">Temizle</button>
+    </div>
+    <section class="report" aria-labelledby="summary">
+      <div class="bar">
+        <h2 id="summary" role="status" aria-live="polite">Kontrol için iki metin gerekli</h2>
+        <button id="download" hidden>JSON indir</button>
+      </div>
+      <ul id="issues"></ul>
+    </section>
+    <footer>Bu araç çevirinin yapısını kontrol eder. Anlam ve dil bilgisi kontrolü yapmaz.</footer>
+  </main>
+</body>
+</html>

@@ -1,11 +1,25 @@
 # DilKontrol
 
 Catch missing JSON translations and broken placeholders before release.
-Runs offline with Node.js 20+ and no dependencies. Works with any language pair.
+Runs offline in a browser or with Node.js 20+. Works with any language pair.
 
 [Türkçe kullanım](#türkçe-kullanım) · [Examples](examples) · [Tests](test)
 
-## Try it
+## Try it in your browser
+
+Download and extract the repository. Open `index.html` in a modern browser.
+Keep `compare.js`, `browser.js` and `browser.css` beside it. No server or
+installation is required. The interface is in Turkish.
+
+1. Click **Örneği yükle** to see four sample issues, or choose two JSON files
+   with **Dosya seç**. You can also paste the source on the left and the translation on the right.
+2. Click **Karşılaştır** to compare. After an edit, run the check again.
+3. Click **JSON indir** to save the findings. Review the key paths and
+   placeholder names in the report before sharing it.
+
+Use the CLI for multiple targets and locale-specific exceptions.
+
+## Try the CLI
 
 Download the repository, open a terminal in its root and run these commands.
 The second comparison intentionally fails.
@@ -54,6 +68,14 @@ subtree. All values still undergo validation. Only `extra` findings are affected
 
 ## Türkçe kullanım
 
+**Tarayıcıda** proje arşivini çıkarıp `index.html` dosyasını aç.
+`compare.js`, `browser.js` ve `browser.css` aynı klasörde kalmalı.
+**Örneği yükle** düğmesiyle aracı deneyebilirsin. Kendi dosyaların için
+Kaynak ve Çeviri alanlarından birer JSON dosyası seç veya metinleri yapıştır.
+**Karşılaştır** düğmesine bas. Metni değiştirirsen kontrolü tekrarla.
+**JSON indir** ile kaydettiğin raporda anahtar yolları ve değişken adları bulunur.
+
+**Komut satırında** tek seferde birden fazla çeviriyi kontrol edebilirsin.
 Kaynak dosyayı ilk sıraya, kontrol edilecek çevirileri peşine yaz.
 Program her dosya için ayrı sonuç verir. Okunamayan bir çeviri dosyasını
 bildirip sıradakine geçer. Kaynak dosya geçersizse işlem durur.
@@ -118,6 +140,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Add an offline browser interface for translators.
+- Support multiple target files and extra-key exceptions in the browser.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.
