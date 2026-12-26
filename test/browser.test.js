@@ -40,3 +40,40 @@ test('browser identifies which input needs correction without echoing malformed 
   assert.throws(() => checkText('{"a":null}', '{}'), /Kaynak.*\/a/);
   assert.throws(() => checkText('{}', '[]'), /Çeviri/);
 });
+
+test('batch reports preserve selection order, duplicate names and single-file findings', () => {
+  const { checkTargets, checkText } = loadPage();
+  const source = read('examples/en.json');
+  const broken = read('examples/tr-broken.json');
+  const { results } = checkTargets(source, [
+    { file: 'messages.json', text: broken },
+    { file: 'messages.json', text: read('examples/fr.json') }
+  ]);
+  assert.equal(results.length, 2);
+  assert.deepEqual(results[0].issues, checkText(source, broken));
+  assert.equal(results[1].issues.length, 0);
+  assert.ok(results.every(item => item.file === 'messages.json' && !('text' in item)));
+});
+
+test('batch isolates unreadable, empty, malformed and structurally invalid translations', () => {
+  const { results } = loadPage().checkTargets('{}', [
+    { file: 'unreadable.json', error: 'Dosya okunamadı.' },
+    { file: 'empty.json', text: '' },
+    { file: 'broken.json', text: '{private' },
+    { file: 'invalid.json', text: '{"items":[]}' },
+    { file: 'ok.json', text: '\uFEFF{}' }
+  ]);
+  assert.match(results[0].error, /okunamadı/);
+  assert.match(results[1].error, /JSON/);
+  assert.match(results[2].error, /JSON/);
+  assert.match(results[3].error, /\/items/);
+  assert.doesNotMatch(JSON.stringify(results), /private/);
+  assert.equal(results[4].issues.length, 0);
+});
+
+test('batch stops on an invalid source before reading translation text', () => {
+  const { checkTargets } = loadPage();
+  const target = { get text() { throw new Error('unexpected access'); } };
+  assert.throws(() => checkTargets('{', [target]), /Kaynak.*JSON/);
+  assert.throws(() => checkTargets('[]', [target]), /Kaynak/);
+});

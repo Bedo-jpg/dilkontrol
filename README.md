@@ -11,13 +11,17 @@ Download and extract the repository. Open `index.html` in a modern browser.
 Keep `compare.js`, `browser.js` and `browser.css` beside it. No server or
 installation is required. The interface is in Turkish.
 
-1. Click **Örneği yükle** to see four sample issues, or choose two JSON files
-   with **Dosya seç**. You can also paste the source on the left and the translation on the right.
-2. Click **Karşılaştır** to compare. After an edit, run the check again.
-3. Click **JSON indir** to save the findings. Review the key paths and
-   placeholder names in the report before sharing it.
+1. Click **Örneği yükle** to see four sample issues, or use **Dosya seç** to
+   choose one source under **Kaynak** and one or more targets under **Çeviri**.
+   You can also paste a pair of JSON texts.
+2. Click **Karşılaştır** to check all selected files. Invalid targets get their
+   own errors. An invalid source stops the check.
+3. Switch targets in the dropdown to edit their text, then compare again.
+   Edits stay in memory until you replace the selection, clear it or close the page.
+4. Click **JSON indir** to save the report. A batch report includes file names,
+   key paths and placeholder names. Review these before sharing.
 
-Use the CLI for multiple targets and locale-specific exceptions.
+Use the CLI for locale-specific exceptions.
 
 ## Try the CLI
 
@@ -71,9 +75,15 @@ subtree. All values still undergo validation. Only `extra` findings are affected
 **Tarayıcıda** proje arşivini çıkarıp `index.html` dosyasını aç.
 `compare.js`, `browser.js` ve `browser.css` aynı klasörde kalmalı.
 **Örneği yükle** düğmesiyle aracı deneyebilirsin. Kendi dosyaların için
-Kaynak ve Çeviri alanlarından birer JSON dosyası seç veya metinleri yapıştır.
-**Karşılaştır** düğmesine bas. Metni değiştirirsen kontrolü tekrarla.
-**JSON indir** ile kaydettiğin raporda anahtar yolları ve değişken adları bulunur.
+**Kaynak** alanından bir JSON dosyası, **Çeviri** alanından bir veya daha fazla
+dosya seç. İki metni doğrudan yapıştırabilirsin. **Karşılaştır** düğmesi tüm
+seçili dosyaları kontrol eder. Bir çeviri bozuksa diğerlerinin sonuçlarını
+yine görebilirsin. Kaynak geçersizse işlem durur.
+
+Açılır listeden çeviriler arasında geçiş yapıp metinleri düzenleyebilirsin.
+Değişiklikler yalnızca tarayıcı belleğinde kalır. Düzenlemeden sonra kontrolü
+tekrarla. **JSON indir** ile kaydettiğin toplu raporda dosya adları, anahtar
+yolları ve değişken adları bulunur.
 
 **Komut satırında** tek seferde birden fazla çeviriyi kontrol edebilirsin.
 Kaynak dosyayı ilk sıraya, kontrol edilecek çevirileri peşine yaz.
@@ -140,6 +150,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Support multiple target files and extra-key exceptions in the browser.
+- Support extra-key exceptions in the browser.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

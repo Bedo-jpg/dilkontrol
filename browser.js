@@ -1,23 +1,38 @@
 'use strict';
 
-function checkText(source, target) {
-  function parse(text, name) {
-    try {
-      return JSON.parse(text.replace(/^\uFEFF/, ''));
-    } catch {
-      throw new Error(name + ' için geçerli bir JSON metni gir.');
-    }
+function parseAndCheck(text, name, check) {
+  let value;
+  try {
+    value = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    throw new Error(name + ' için geçerli bir JSON metni gir.');
   }
   try {
-    const check = createChecker(parse(source, 'Kaynak'));
-    return check(parse(target, 'Çeviri'));
+    return check(value);
   } catch (error) {
     if (!error.side) throw error;
-    const label = error.side === 'source' ? 'Kaynak' : 'Çeviri';
-    throw new Error(label + (error.path
+    throw new Error(name + (error.path
       ? ' ' + error.path + ' için metin veya nesne gerekli.'
       : ' bir JSON nesnesi olmalı.'));
   }
+}
+
+function checkText(source, target) {
+  const check = parseAndCheck(source, 'Kaynak', createChecker);
+  return parseAndCheck(target, 'Çeviri', check);
+}
+
+function checkTargets(source, targets) {
+  const check = parseAndCheck(source, 'Kaynak', createChecker);
+  const results = targets.map(({ file, text, error }) => {
+    if (error) return { file, error };
+    try {
+      return { file, issues: parseAndCheck(text, 'Çeviri', check) };
+    } catch (err) {
+      return { file, error: err.message };
+    }
+  });
+  return { results };
 }
 
 function startPage() {
@@ -31,46 +46,102 @@ function startPage() {
   const summary = byId('summary');
   const list = byId('issues');
   const download = byId('download');
+  const selector = byId('targetIndex');
+  let batch = [];
   let report;
 
   function reset(message) {
     report = null;
     download.hidden = true;
     list.replaceChildren();
-    const ready = sides.every(id => byId(id).value.trim());
+    const ready = byId('source').value.trim() && (batch.length || byId('target').value.trim());
     byId('run').disabled = !ready || pending.size > 0;
     summary.dataset.state = message ? 'error' : '';
     summary.textContent = message || (pending.size ? 'Dosya okunuyor…' :
       ready ? 'Karşılaştırmaya hazır' : 'Kontrol için iki metin gerekli');
   }
 
+  function renderIssues(container, issues) {
+    for (const issue of issues) {
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = labels[issue.code];
+      const path = document.createElement('code');
+      path.textContent = issue.path;
+      row.append(label, path);
+      if (issue.code === 'placeholder') {
+        const detail = document.createElement('code');
+        detail.textContent = 'Beklenen ' + (issue.expected.join(', ') || '∅') +
+          ' · Bulunan ' + (issue.actual.join(', ') || '∅');
+        row.append(detail);
+      }
+      container.append(row);
+    }
+  }
+
+  function renderBatch(results) {
+    let total = 0;
+    let failed = 0;
+    for (const [index, result] of results.entries()) {
+      const row = document.createElement('li');
+      row.className = 'file-result';
+      const count = result.issues?.length || 0;
+      total += count;
+      if (result.error) failed++;
+      const heading = document.createElement(count ? 'summary' : 'div');
+      heading.dataset.state = result.error ? 'error' : count ? 'warnings' : 'success';
+      heading.textContent = (index + 1) + '. ' + result.file + ' · ' +
+        (result.error || (count ? count + ' sorun' : 'Sorun yok'));
+      if (count) {
+        const details = document.createElement('details');
+        const items = document.createElement('ul');
+        renderIssues(items, result.issues);
+        details.open = true;
+        details.append(heading, items);
+        row.append(details);
+      } else {
+        row.append(heading);
+      }
+      list.append(row);
+    }
+    summary.dataset.state = failed ? 'error' : total ? 'warnings' : 'success';
+    summary.textContent = results.length + ' dosya · ' + total + ' sorun' +
+      (failed ? ' · ' + failed + ' dosya kontrol edilemedi' : '');
+  }
+
   function showResults() {
     reset();
     try {
-      const issues = checkText(byId('source').value, byId('target').value);
-      report = { issues };
-      download.hidden = false;
-      summary.dataset.state = issues.length ? 'warnings' : 'success';
-      summary.textContent = issues.length ? issues.length + ' sorun bulundu' : 'Yapısal sorun bulunmadı';
-      for (const issue of issues) {
-        const row = document.createElement('li');
-        const label = document.createElement('span');
-        label.textContent = labels[issue.code];
-        const path = document.createElement('code');
-        path.textContent = issue.path;
-        row.append(label, path);
-        if (issue.code === 'placeholder') {
-          const detail = document.createElement('code');
-          detail.textContent = 'Beklenen ' + (issue.expected.join(', ') || '∅') +
-            ' · Bulunan ' + (issue.actual.join(', ') || '∅');
-          row.append(detail);
-        }
-        list.append(row);
+      const source = byId('source').value;
+      if (batch.length) {
+        report = checkTargets(source, batch);
+        renderBatch(report.results);
+      } else {
+        const issues = checkText(source, byId('target').value);
+        report = { issues };
+        summary.dataset.state = issues.length ? 'warnings' : 'success';
+        summary.textContent = issues.length ? issues.length + ' sorun bulundu' : 'Yapısal sorun bulunmadı';
+        renderIssues(list, issues);
       }
+      download.hidden = false;
     } catch (error) {
       reset(error.message);
     }
   }
+
+  function clearBatch() {
+    batch = [];
+    selector.replaceChildren();
+    selector.hidden = true;
+  }
+
+  function showTarget() {
+    const item = batch[selector.selectedIndex];
+    byId('target').value = item.text || '';
+    byId('targetName').textContent = item.error ||
+      (item.edited ? 'Düzenlenen metin' : 'Karşılaştırma tüm seçili dosyaları kapsar.');
+  }
+  selector.onchange = showTarget;
 
   for (const id of sides) {
     const editor = byId(id);
@@ -78,34 +149,54 @@ function startPage() {
     const name = byId(id + 'Name');
     editor.oninput = () => {
       pending.delete(id);
+      if (id === 'target' && batch.length) {
+        const item = batch[selector.selectedIndex];
+        item.text = editor.value;
+        item.edited = true;
+        delete item.error;
+      }
       name.textContent = editor.value ? 'Düzenlenen metin' : '';
       reset();
     };
     picker.onchange = async () => {
-      const file = picker.files[0];
-      if (!file) return;
+      const files = Array.from(picker.files);
+      if (!files.length) return;
       picker.value = '';
-      pending.set(id, file);
+      if (id === 'target') clearBatch();
+      pending.set(id, files);
       editor.value = '';
-      name.textContent = file.name;
+      name.textContent = files.length === 1 ? files[0].name : files.length + ' dosya okunuyor…';
       reset();
-      try {
-        const content = await file.text();
+      const loaded = [];
+      for (const file of files) {
+        try {
+          loaded.push({ file: file.name, text: await file.text() });
+        } catch {
+          loaded.push({ file: file.name, error: 'Dosya okunamadı.' });
+        }
         // A newer selection, edit or reset takes precedence over this read.
-        if (pending.get(id) !== file) return;
-        pending.delete(id);
-        editor.value = content;
-        reset(content.trim() ? '' : file.name + ' boş.');
-      } catch {
-        if (pending.get(id) !== file) return;
-        pending.delete(id);
-        reset(file.name + ' okunamadı.');
+        if (pending.get(id) !== files) return;
+      }
+      pending.delete(id);
+      if (id === 'target' && loaded.length > 1) {
+        batch = loaded;
+        for (const [index, item] of batch.entries()) {
+          selector.add(new Option((index + 1) + '. ' + item.file, String(index)));
+        }
+        selector.hidden = false;
+        showTarget();
+        reset();
+      } else {
+        const item = loaded[0];
+        editor.value = item.text || '';
+        reset(item.error || (editor.value.trim() ? '' : item.file + ' boş.'));
       }
     };
   }
 
   byId('clear').onclick = () => {
     pending.clear();
+    clearBatch();
     for (const id of sides) {
       byId(id).value = '';
       byId(id + 'Name').textContent = '';
@@ -114,9 +205,10 @@ function startPage() {
     byId('source').focus();
   };
   byId('sample').onclick = () => {
-    if (sides.some(id => byId(id).value || pending.has(id)) &&
+    if ((batch.length || sides.some(id => byId(id).value || pending.has(id))) &&
         !confirm('Mevcut metinler örneklerle değiştirilsin mi?')) return;
     pending.clear();
+    clearBatch();
     const source = { cart: { items: '{{count}} items', pay: 'Pay now' }, menu: 'Menu' };
     const target = { cart: { items: '{{adet}} ürün', pay: '' }, old: 'Eski' };
     byId('source').value = JSON.stringify(source, null, 2);
