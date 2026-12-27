@@ -77,3 +77,37 @@ test('batch stops on an invalid source before reading translation text', () => {
   assert.throws(() => checkTargets('{', [target]), /Kaynak.*JSON/);
   assert.throws(() => checkTargets('[]', [target]), /Kaynak/);
 });
+
+test('browser exceptions match exact escaped paths and leave other findings visible', () => {
+  const { checkText } = loadPage();
+  const source = '{"label":"{name}","required":"Yes"}';
+  const target = '{"label":"{wrong}","a/b~":"extra","a/b~2":"another"}';
+  const allowed = ['/a~1b~0', '/label', '/required'];
+  const issues = checkText(source, target, allowed);
+  assert.deepEqual(Array.from(issues, i => [i.code, i.path]), [
+    ['extra', '/a~1b~02'], ['placeholder', '/label'], ['missing', '/required']
+  ]);
+  assert.equal(checkText(source, target).length, 4);
+});
+
+test('browser applies one allow list across all targets and still validates extra objects', () => {
+  const { checkTargets } = loadPage();
+  const targets = [
+    { file: 'a.json', text: '{"local":{"x":"A"}}' },
+    { file: 'b.json', text: '{"local":"B","other":"C"}' },
+    { file: 'c.json', text: '{"local":{"x":false}}' }
+  ];
+  const { results } = checkTargets('{}', targets, ['/local']);
+  assert.equal(results[0].issues.length, 0);
+  assert.deepEqual(Array.from(results[1].issues, i => i.path), ['/other']);
+  assert.match(results[2].error, /Çeviri.*\/local\/x/);
+  assert.equal(checkTargets('{}', targets, []).results[0].issues.length, 1);
+});
+
+test('browser can allow both local example keys without modifying either input', () => {
+  const { checkText } = loadPage();
+  const source = read('examples/en.json');
+  const target = read('examples/tr-local.json');
+  assert.equal(checkText(source, target, ['/cart/tax', '/currency']).length, 0);
+  assert.equal(checkText(source, target).length, 2);
+});

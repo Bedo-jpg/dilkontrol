@@ -21,7 +21,12 @@ installation is required. The interface is in Turkish.
 4. Click **JSON indir** to save the report. A batch report includes file names,
    key paths and placeholder names. Review these before sharing.
 
-Use the CLI for locale-specific exceptions.
+For an intentional extra key, click **İzin ver** beside the finding.
+In a batch, **Tümünde izin ver** allows the same path in every selected target.
+Click a path above the results to revoke the exception. The browser keeps
+exceptions across text edits and resets them when you select new files, load
+the sample or clear the page. Reports with active exceptions include their
+JSON Pointer paths in the top-level `allowExtra` array.
 
 ## Try the CLI
 
@@ -84,6 +89,15 @@ Açılır listeden çeviriler arasında geçiş yapıp metinleri düzenleyebilir
 Değişiklikler yalnızca tarayıcı belleğinde kalır. Düzenlemeden sonra kontrolü
 tekrarla. **JSON indir** ile kaydettiğin toplu raporda dosya adları, anahtar
 yolları ve değişken adları bulunur.
+
+Çeviriye bilerek eklediğin bir anahtar için **İzin ver** düğmesine bas.
+Birden fazla dosya seçtiğinde **Tümünde izin ver** aynı yolu tüm çevirilerde
+kabul eder. İzni kaldırmak için sonuçların üstündeki yola tıkla. Örnekte
+`/old` yoluna izin verdiğinde diğer üç uyarı görünmeye devam eder.
+
+Metni düzenlediğinde izinler korunur. Yeni dosya seçtiğinde, örneği
+yüklediğinde veya **Temizle** düğmesine bastığında liste sıfırlanır.
+Etkin izinler varsa indirdiğin JSON raporunun `allowExtra` alanında yer alır.
 
 **Komut satırında** tek seferde birden fazla çeviriyi kontrol edebilirsin.
 Kaynak dosyayı ilk sıraya, kontrol edilecek çevirileri peşine yaz.
@@ -150,6 +164,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Support extra-key exceptions in the browser.
+- Let translators download an edited translation as a separate JSON file.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

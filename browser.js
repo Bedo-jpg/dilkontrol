@@ -17,13 +17,17 @@ function parseAndCheck(text, name, check) {
   }
 }
 
-function checkText(source, target) {
-  const check = parseAndCheck(source, 'Kaynak', createChecker);
+function sourceChecker(source, allowExtra) {
+  return parseAndCheck(source, 'Kaynak', value => createChecker(value, { allowExtra }));
+}
+
+function checkText(source, target, allowExtra = []) {
+  const check = sourceChecker(source, allowExtra);
   return parseAndCheck(target, 'Çeviri', check);
 }
 
-function checkTargets(source, targets) {
-  const check = parseAndCheck(source, 'Kaynak', createChecker);
+function checkTargets(source, targets, allowExtra = []) {
+  const check = sourceChecker(source, allowExtra);
   const results = targets.map(({ file, text, error }) => {
     if (error) return { file, error };
     try {
@@ -47,6 +51,9 @@ function startPage() {
   const list = byId('issues');
   const download = byId('download');
   const selector = byId('targetIndex');
+  const allowed = new Set();
+  const exceptions = byId('exceptions');
+  const paths = byId('allowedPaths');
   let batch = [];
   let report;
 
@@ -61,6 +68,29 @@ function startPage() {
       ready ? 'Karşılaştırmaya hazır' : 'Kontrol için iki metin gerekli');
   }
 
+  function renderExceptions() {
+    exceptions.hidden = !allowed.size;
+    paths.replaceChildren();
+    for (const path of allowed) {
+      const remove = document.createElement('button');
+      remove.textContent = path + ' ×';
+      remove.setAttribute('aria-label', 'İzni kaldır ' + path);
+      remove.onclick = () => {
+        allowed.delete(path);
+        renderExceptions();
+        // An edit invalidates the report until the next explicit comparison.
+        if (report) showResults();
+        (paths.firstElementChild || byId('run')).focus();
+      };
+      paths.append(remove);
+    }
+  }
+
+  function clearExceptions() {
+    allowed.clear();
+    renderExceptions();
+  }
+
   function renderIssues(container, issues) {
     for (const issue of issues) {
       const row = document.createElement('li');
@@ -69,6 +99,19 @@ function startPage() {
       const path = document.createElement('code');
       path.textContent = issue.path;
       row.append(label, path);
+      if (issue.code === 'extra') {
+        const allow = document.createElement('button');
+        const action = batch.length ? 'Tümünde izin ver' : 'İzin ver';
+        allow.textContent = action;
+        allow.setAttribute('aria-label', action + ' ' + issue.path);
+        allow.onclick = () => {
+          allowed.add(issue.path);
+          renderExceptions();
+          showResults();
+          paths.lastElementChild.focus();
+        };
+        row.append(allow);
+      }
       if (issue.code === 'placeholder') {
         const detail = document.createElement('code');
         detail.textContent = 'Beklenen ' + (issue.expected.join(', ') || '∅') +
@@ -113,16 +156,18 @@ function startPage() {
     reset();
     try {
       const source = byId('source').value;
+      const allowExtra = [...allowed];
       if (batch.length) {
-        report = checkTargets(source, batch);
+        report = checkTargets(source, batch, allowExtra);
         renderBatch(report.results);
       } else {
-        const issues = checkText(source, byId('target').value);
+        const issues = checkText(source, byId('target').value, allowExtra);
         report = { issues };
         summary.dataset.state = issues.length ? 'warnings' : 'success';
         summary.textContent = issues.length ? issues.length + ' sorun bulundu' : 'Yapısal sorun bulunmadı';
         renderIssues(list, issues);
       }
+      if (allowExtra.length) report.allowExtra = allowExtra;
       download.hidden = false;
     } catch (error) {
       reset(error.message);
@@ -162,6 +207,7 @@ function startPage() {
       const files = Array.from(picker.files);
       if (!files.length) return;
       picker.value = '';
+      clearExceptions();
       if (id === 'target') clearBatch();
       pending.set(id, files);
       editor.value = '';
@@ -196,6 +242,7 @@ function startPage() {
 
   byId('clear').onclick = () => {
     pending.clear();
+    clearExceptions();
     clearBatch();
     for (const id of sides) {
       byId(id).value = '';
@@ -208,6 +255,7 @@ function startPage() {
     if ((batch.length || sides.some(id => byId(id).value || pending.has(id))) &&
         !confirm('Mevcut metinler örneklerle değiştirilsin mi?')) return;
     pending.clear();
+    clearExceptions();
     clearBatch();
     const source = { cart: { items: '{{count}} items', pay: 'Pay now' }, menu: 'Menu' };
     const target = { cart: { items: '{{adet}} ürün', pay: '' }, old: 'Eski' };
