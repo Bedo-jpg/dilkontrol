@@ -26,6 +26,24 @@ function checkText(source, target, allowExtra = []) {
   return parseAndCheck(target, 'Çeviri', check);
 }
 
+function translationCopy(text, file = '', position = 0) {
+  // Validate the target independently. Keep the editor's formatting and escapes.
+  parseAndCheck(text, 'Çeviri', value => validate(value, 'target'));
+  const stem = file.replace(/\.json$/i, '').replace(/[^\p{L}\p{N}\p{M}._-]+/gu, '-')
+    .replace(/^[.-]+|[.-]+$/g, '') || 'ceviri';
+  const suffix = position ? '-' + position : '';
+  return { text: text.replace(/^\uFEFF/, ''), filename: stem + suffix + '-edited.json' };
+}
+
+function downloadJson(filename, text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 function checkTargets(source, targets, allowExtra = []) {
   const check = sourceChecker(source, allowExtra);
   const results = targets.map(({ file, text, error }) => {
@@ -50,14 +68,23 @@ function startPage() {
   const summary = byId('summary');
   const list = byId('issues');
   const download = byId('download');
+  const saveTarget = byId('saveTarget');
+  const saveStatus = byId('saveStatus');
   const selector = byId('targetIndex');
   const allowed = new Set();
   const exceptions = byId('exceptions');
   const paths = byId('allowedPaths');
   let batch = [];
+  let singleFile = '';
   let report;
 
+  function refreshSave() {
+    saveTarget.disabled = pending.has('target') || !byId('target').value.trim();
+    saveStatus.textContent = '';
+  }
+
   function reset(message) {
+    refreshSave();
     report = null;
     download.hidden = true;
     list.replaceChildren();
@@ -176,6 +203,7 @@ function startPage() {
 
   function clearBatch() {
     batch = [];
+    singleFile = '';
     selector.replaceChildren();
     selector.hidden = true;
   }
@@ -185,6 +213,7 @@ function startPage() {
     byId('target').value = item.text || '';
     byId('targetName').textContent = item.error ||
       (item.edited ? 'Düzenlenen metin' : 'Karşılaştırma tüm seçili dosyaları kapsar.');
+    refreshSave();
   }
   selector.onchange = showTarget;
 
@@ -234,6 +263,7 @@ function startPage() {
         reset();
       } else {
         const item = loaded[0];
+        if (id === 'target' && !item.error) singleFile = item.file;
         editor.value = item.text || '';
         reset(item.error || (editor.value.trim() ? '' : item.file + ' boş.'));
       }
@@ -266,13 +296,23 @@ function startPage() {
   };
   byId('run').onclick = showResults;
   download.onclick = () => {
-    if (!report) return;
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'dilkontrol.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    if (report) downloadJson('dilkontrol.json', JSON.stringify(report, null, 2));
+  };
+  saveTarget.onclick = () => {
+    if (saveTarget.disabled) return;
+    const index = selector.selectedIndex;
+    const item = batch[index];
+    if (batch.length && !item) return;
+    try {
+      const copy = translationCopy(byId('target').value, item ? item.file : singleFile,
+        item ? index + 1 : 0);
+      downloadJson(copy.filename, copy.text);
+      saveStatus.dataset.state = 'success';
+      saveStatus.textContent = copy.filename + ' için indirme başlatıldı.';
+    } catch (error) {
+      saveStatus.dataset.state = 'error';
+      saveStatus.textContent = error.message;
+    }
   };
   reset();
 }

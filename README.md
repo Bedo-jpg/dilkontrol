@@ -18,7 +18,13 @@ installation is required. The interface is in Turkish.
    own errors. An invalid source stops the check.
 3. Switch targets in the dropdown to edit their text, then compare again.
    Edits stay in memory until you replace the selection, clear it or close the page.
-4. Click **JSON indir** to save the report. A batch report includes file names,
+4. Click **Çeviriyi indir** under the translation editor to download just the
+   displayed translation. This works without a source or a comparison. For
+   example, `tr.json` becomes `tr-edited.json`. In a batch, the selection number
+   is included, as in `tr-2-edited.json`. Pasted text uses `ceviri-edited.json`.
+   The copy preserves the editor's formatting. Invalid JSON and unsupported
+   values block the download. Run a comparison to check keys and placeholders.
+5. Click **Raporu indir** to save the report as `dilkontrol.json`. A batch report includes file names,
    key paths and placeholder names. Review these before sharing.
 
 For an intentional extra key, click **İzin ver** beside the finding.
@@ -86,9 +92,16 @@ seçili dosyaları kontrol eder. Bir çeviri bozuksa diğerlerinin sonuçların�
 yine görebilirsin. Kaynak geçersizse işlem durur.
 
 Açılır listeden çeviriler arasında geçiş yapıp metinleri düzenleyebilirsin.
-Değişiklikler yalnızca tarayıcı belleğinde kalır. Düzenlemeden sonra kontrolü
-tekrarla. **JSON indir** ile kaydettiğin toplu raporda dosya adları, anahtar
-yolları ve değişken adları bulunur.
+**Çeviriyi indir** yalnızca ekranda görünen çevirinin son hâlini ayrı bir
+JSON dosyasına kaydeder. Özgün dosya değişmez. Örneğin `tr.json` dosyası
+`tr-edited.json` olarak indirilir. Toplu seçimde dosyanın sıra numarası da
+eklenir (`tr-2-edited.json`). Yapıştırılan metin için `ceviri-edited.json`
+adı kullanılır. Geçersiz JSON veya desteklenmeyen değerler indirmeyi engeller.
+Kaynak seçmeden de indirebilirsin. Anahtar ve değişken hatalarını görmek
+için düzenlemeden sonra karşılaştırmayı tekrarla.
+
+**Raporu indir** sonuçları `dilkontrol.json` dosyasına kaydeder.
+Toplu raporda dosya adları, anahtar yolları ve değişken adları bulunur.
 
 Çeviriye bilerek eklediğin bir anahtar için **İzin ver** düğmesine bas.
 Birden fazla dosya seçtiğinde **Tümünde izin ver** aynı yolu tüm çevirilerde
@@ -164,6 +177,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Let translators download an edited translation as a separate JSON file.
+- Warn before clearing or replacing edited translations that have not been downloaded.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

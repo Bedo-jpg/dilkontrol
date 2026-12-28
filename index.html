@@ -34,7 +34,11 @@
         </div>
         <select id="targetIndex" aria-label="Düzenlenecek çeviri dosyası" hidden></select>
         <textarea id="target" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Çeviri JSON metnini yapıştır"></textarea>
-        <small id="targetName">Birden fazla dosya seçebilirsin.</small>
+        <div class="target-actions">
+          <small id="targetName">Birden fazla dosya seçebilirsin.</small>
+          <button id="saveTarget" disabled>Çeviriyi indir</button>
+        </div>
+        <small id="saveStatus" role="status"></small>
       </section>
     </div>
     <div class="actions">
@@ -50,7 +54,7 @@
       </div>
       <div class="bar">
         <h2 id="summary" role="status" aria-live="polite">Kontrol için iki metin gerekli</h2>
-        <button id="download" hidden>JSON indir</button>
+        <button id="download" hidden>Raporu indir</button>
       </div>
       <ul id="issues"></ul>
     </section>

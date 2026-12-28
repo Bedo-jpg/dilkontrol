@@ -32,6 +32,33 @@ test('browser accepts BOMs and valid Unicode content', () => {
   assert.equal(issues.length, 0);
 });
 
+test('translation copy preserves editor formatting, key order, escapes and Unicode', () => {
+  const { translationCopy } = loadPage();
+  const text = '{\n  "10": "İçerik 🌍",\n  "1": "\\u0130",\n  "nested": {"a": ""}\n}\n';
+  const copy = translationCopy('\uFEFF' + text, 'tr.TR.JSON');
+  assert.equal(copy.text, text);
+  assert.equal(copy.filename, 'tr.TR-edited.json');
+  assert.equal(translationCopy('{}').filename, 'ceviri-edited.json');
+});
+
+test('translation export distinguishes same-name batch items and sanitizes filenames', () => {
+  const { translationCopy } = loadPage();
+  const a = translationCopy('{"x":"bir"}', 'dil.json', 1);
+  const b = translationCopy('{"x":"iki"}', 'dil.json', 2);
+  assert.equal(a.filename, 'dil-1-edited.json');
+  assert.equal(b.filename, 'dil-2-edited.json');
+  assert.equal(b.text, '{"x":"iki"}');
+  assert.doesNotMatch(translationCopy('{}', '../a\\b:\u202E.json').filename, /[/\\:\u202E]|^\./);
+});
+
+test('translation export rejects malformed or unsupported targets without echoing values', () => {
+  const { translationCopy } = loadPage();
+  for (const input of ['', '{private', '[]', 'null', '{"a":true}', '{"n":{"x":[]}}']) {
+    assert.throws(() => translationCopy(input), error =>
+      error.message.includes('Çeviri') && !error.message.includes('private'));
+  }
+});
+
 test('browser identifies which input needs correction without echoing malformed text', () => {
   const { checkText } = loadPage();
   assert.throws(() => checkText('{private', '{}'), /Kaynak.*JSON/);
