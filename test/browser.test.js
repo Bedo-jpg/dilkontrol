@@ -25,12 +25,21 @@ function editorPage() {
   const page = loadPage();
   const elements = {};
   page.document = {
+    createElement(tag) {
+      return {
+        tag, dataset: {}, children: [],
+        append(...nodes) { this.children.push(...nodes); },
+        setAttribute(key, value) { this[key] = value; }
+      };
+    },
     getElementById(id) {
       return elements[id] ??= {
-        value: '', options: [], dataset: {}, selectedIndex: 0,
+        value: '', options: [], dataset: {}, selectedIndex: 0, children: [],
         add(option) { this.options.push(option); },
-        replaceChildren() { this.options = []; this.selectedIndex = 0; },
-        focus() {}
+        append(...nodes) { this.children.push(...nodes); },
+        replaceChildren() { this.children = []; this.options = []; this.selectedIndex = 0; },
+        focus() { page.document.activeElement = this; },
+        scrollIntoView() {}
       };
     }
   };
@@ -52,6 +61,62 @@ function editorPage() {
     }
   };
 }
+
+function links(node) {
+  return node.tag === 'a' ? [node] : (node.children || []).flatMap(links);
+}
+
+test('batch paths focus the correct same-name draft without invalidating the report', async () => {
+  const { get, edit, pick, select, page, prompts } = editorPage();
+  await pick('source', '{"menu/a~b":"Home"}');
+  await pick('target', '{}', '{}');
+  select(1);
+  edit('{"menu/a~b":""}');
+  select(0);
+  get('run').onclick();
+  const actions = links(get('issues'));
+  assert.equal(actions.length, 2);
+  assert.equal(actions[1].textContent, '/menu~1a~0b');
+  assert.match(actions[1]['aria-label'], /2\. same\.json/);
+  const summary = get('summary').textContent;
+  actions[1].onclick({ preventDefault() {} });
+  assert.equal(get('targetIndex').selectedIndex, 1);
+  assert.equal(get('target').value, '{"menu/a~b":""}');
+  assert.equal(page.document.activeElement, get('target'));
+  assert.equal(get('summary').textContent, summary);
+  assert.equal(get('download').hidden, false);
+  actions[0].onclick({ preventDefault() {} });
+  assert.equal(get('target').value, '{}');
+  assert.deepEqual(prompts, []);
+  edit('{"menu/a~b":"Ana sayfa"}');
+  assert.equal(links(get('issues')).length, 0);
+});
+
+test('a malformed batch target is reachable even when it has no key path', async () => {
+  const { get, pick } = editorPage();
+  await pick('source', '{}');
+  await pick('target', '{}', '{broken');
+  get('run').onclick();
+  const actions = links(get('issues'));
+  assert.equal(actions.length, 1);
+  actions[0].onclick({ preventDefault() {} });
+  assert.equal(get('target').value, '{broken');
+  assert.equal(get('targetIndex').selectedIndex, 1);
+});
+
+test('a stale result cannot navigate a replacement batch with the same filenames', async () => {
+  const { get, pick } = editorPage();
+  await pick('source', '{"x":"X"}');
+  await pick('target', '{}', '{}');
+  get('run').onclick();
+  const stale = links(get('issues'))[1];
+  await pick('target', '{"x":"new"}', '{}');
+  get('run').onclick();
+  stale.onclick({ preventDefault() {} });
+  assert.equal(get('targetIndex').selectedIndex, 0);
+  assert.equal(get('target').value, '{"x":"new"}');
+  assert.equal(links(get('issues')).length, 1);
+});
 
 test('cancel protects pasted text on clear, sample and file replacement', async () => {
   const { get, edit, prompts, pick, page } = editorPage();

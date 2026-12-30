@@ -16,7 +16,10 @@ installation is required. The interface is in Turkish.
    You can also paste a pair of JSON texts.
 2. Click **Karşılaştır** to check all selected files. Invalid targets get their
    own errors. An invalid source stops the check.
-3. Switch targets in the dropdown to edit their text, then compare again.
+3. Switch targets in the dropdown, or click a key path in a batch report
+   to focus that file's editor. For an invalid file, use **Çeviriyi düzenle**.
+   You can also focus a link with Tab and press Enter. The report stays
+   available until you edit the text. After editing, compare again.
    Edits stay in memory until you replace the selection, clear it or close the page.
 4. Click **Çeviriyi indir** under the translation editor to download just the
    displayed translation. This works without a source or a comparison. For
@@ -99,6 +102,12 @@ seçili dosyaları kontrol eder. Bir çeviri bozuksa diğerlerinin sonuçların�
 yine görebilirsin. Kaynak geçersizse işlem durur.
 
 Açılır listeden çeviriler arasında geçiş yapıp metinleri düzenleyebilirsin.
+Toplu raporda bir anahtar yoluna tıklayarak ilgili çeviriyi düzenleme
+alanında açabilirsin. Geçersiz dosyalarda **Çeviriyi düzenle** bağlantısını
+kullan. Klavyeyle geçiş için Tab ile bağlantıya gelip Enter tuşuna bas.
+Dosyalar arasında geçiş yaparken rapor korunur. Metni değiştirdiğinde
+karşılaştırmayı yeniden çalıştır.
+
 **Çeviriyi indir** yalnızca ekranda görünen çevirinin son hâlini ayrı bir
 JSON dosyasına kaydeder. Özgün dosya değişmez. Örneğin `tr.json` dosyası
 `tr-edited.json` olarak indirilir. Toplu seçimde dosyanın sıra numarası da
@@ -192,6 +201,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Let translators jump from a batch finding to the matching translation editor.
+- Filter batch results to show only translations with findings or input errors.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

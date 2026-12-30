@@ -154,13 +154,36 @@ function startPage() {
     renderExceptions();
   }
 
-  function renderIssues(container, issues) {
+  function editorLink(index, text) {
+    const target = batch[index];
+    const link = document.createElement('a');
+    link.href = '#target';
+    link.textContent = text;
+    link.setAttribute('aria-label', text + ' · ' + (index + 1) + '. ' + target.file +
+      ' dosyasını düzenle');
+    link.onclick = event => {
+      event.preventDefault();
+      // A file name can occur more than once. Only navigate within this selection.
+      if (!report || batch[index] !== target) return;
+      if (selector.selectedIndex !== index) {
+        selector.selectedIndex = index;
+        showTarget();
+      }
+      const editor = byId('target');
+      editor.focus({ preventScroll: true });
+      editor.scrollIntoView({ block: 'center' });
+    };
+    return link;
+  }
+
+  function renderIssues(container, issues, index) {
     for (const issue of issues) {
       const row = document.createElement('li');
       const label = document.createElement('span');
       label.textContent = labels[issue.code];
       const path = document.createElement('code');
-      path.textContent = issue.path;
+      if (index === undefined) path.textContent = issue.path;
+      else path.append(editorLink(index, issue.path));
       row.append(label, path);
       if (issue.code === 'extra') {
         const allow = document.createElement('button');
@@ -201,11 +224,12 @@ function startPage() {
       if (count) {
         const details = document.createElement('details');
         const items = document.createElement('ul');
-        renderIssues(items, result.issues);
+        renderIssues(items, result.issues, index);
         details.open = true;
         details.append(heading, items);
         row.append(details);
       } else {
+        if (result.error) heading.append(' · ', editorLink(index, 'Çeviriyi düzenle'));
         row.append(heading);
       }
       list.append(row);
