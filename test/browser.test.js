@@ -20,6 +20,102 @@ function loadPage() {
   return page;
 }
 
+// Exercise the actual input, picker and button handlers with in-memory files.
+function editorPage() {
+  const page = loadPage();
+  const elements = {};
+  page.document = {
+    getElementById(id) {
+      return elements[id] ??= {
+        value: '', options: [], dataset: {}, selectedIndex: 0,
+        add(option) { this.options.push(option); },
+        replaceChildren() { this.options = []; this.selectedIndex = 0; },
+        focus() {}
+      };
+    }
+  };
+  page.window = new EventTarget();
+  page.Option = class { constructor(text) { this.text = text; } };
+  const prompts = [];
+  page.confirm = message => { prompts.push(message); return false; };
+  page.downloadJson = () => {};
+  page.startPage();
+  const get = page.document.getElementById;
+  return {
+    get, prompts, page,
+    edit(text) { get('target').value = text; get('target').oninput(); },
+    select(index) { get('targetIndex').selectedIndex = index; get('targetIndex').onchange(); },
+    async pick(id, ...texts) {
+      const input = get(id + 'File');
+      input.files = texts.map(text => ({ name: 'same.json', text: async () => text }));
+      await input.onchange();
+    }
+  };
+}
+
+test('cancel protects pasted text on clear, sample and file replacement', async () => {
+  const { get, edit, prompts, pick, page } = editorPage();
+  edit('{"a":"Taslak"}');
+  get('clear').onclick();
+  get('sample').onclick();
+  await pick('target', '{}');
+  assert.equal(prompts.length, 3);
+  assert.ok(prompts.every(message => /indirilmemiş/i.test(message)));
+  assert.equal(get('target').value, '{"a":"Taslak"}');
+  page.confirm = () => true;
+  get('clear').onclick();
+  assert.equal(get('target').value, '');
+});
+
+test('saving one same-name file protects the other even when it is not selected', async () => {
+  const { get, pick, edit, select, prompts } = editorPage();
+  await pick('target', '{}', '{}');
+  edit('{"a":"one"}');
+  select(1);
+  edit('{"b":"two"}');
+  get('clear').onclick();
+  assert.match(prompts[0], /^2 /);
+  get('saveTarget').onclick();
+  await pick('source', '{}');
+  assert.equal(prompts.length, 1);
+  await pick('target', '{"c":"replacement"}');
+  assert.match(prompts[1], /^1 /);
+  assert.equal(get('target').value, '{"b":"two"}');
+  select(0);
+  assert.equal(get('target').value, '{"a":"one"}');
+  get('saveTarget').onclick();
+  get('clear').onclick();
+  assert.equal(prompts.length, 2);
+  assert.equal(get('target').value, '');
+});
+
+test('invalid exports stay protected and reverting to original text clears the warning', async () => {
+  const { get, pick, edit, prompts } = editorPage();
+  await pick('target', '{\r\n}');
+  edit('{broken');
+  get('saveTarget').onclick();
+  get('clear').onclick();
+  assert.equal(prompts.length, 1);
+  edit('{\n}');
+  get('clear').onclick();
+  assert.equal(prompts.length, 1);
+  assert.equal(get('target').value, '');
+});
+
+test('leaving is guarded until the latest draft is downloaded or restored', () => {
+  const { get, edit, page } = editorPage();
+  const blocked = () => !page.window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  assert.equal(blocked(), false);
+  edit('{"x":"first"}');
+  assert.equal(blocked(), true);
+  get('saveTarget').onclick();
+  assert.equal(blocked(), false);
+  edit('{"x":"second"}');
+  assert.equal(blocked(), true);
+  edit('{"x":"first"}');
+  assert.equal(blocked(), false);
+});
+
 test('browser and Node return the same findings for the broken example', () => {
   const source = read('examples/en.json');
   const target = read('examples/tr-broken.json');

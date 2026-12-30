@@ -57,6 +57,12 @@ function checkTargets(source, targets, allowExtra = []) {
   return { results };
 }
 
+function translationDraft({ file = '', text = '', error } = {}) {
+  // Textareas normalize newlines, including when a user undoes a change.
+  const initial = text.replace(/\r\n?/g, '\n');
+  return { file, text: initial, baseline: initial, error };
+}
+
 function startPage() {
   const byId = id => document.getElementById(id);
   const sides = ['source', 'target'];
@@ -75,8 +81,38 @@ function startPage() {
   const exceptions = byId('exceptions');
   const paths = byId('allowedPaths');
   let batch = [];
-  let singleFile = '';
+  let single = translationDraft();
+  const unsaved = new Set();
   let report;
+
+  function warnOnLeave(event) {
+    event.preventDefault();
+  }
+
+  function updateDraft(item) {
+    // Use object identity: multiple files in one selection can share a name.
+    if (item.text === item.baseline) unsaved.delete(item);
+    else unsaved.add(item);
+    if (unsaved.size) window.addEventListener('beforeunload', warnOnLeave);
+    else window.removeEventListener('beforeunload', warnOnLeave);
+    if (batch.length) {
+      const index = selector.selectedIndex;
+      selector.options[index].text = (index + 1) + '. ' + item.file +
+        (unsaved.has(item) ? ' •' : '');
+    }
+    showTargetName(item);
+  }
+
+  function showTargetName(item) {
+    const normal = batch.length ? 'Karşılaştırma tüm seçili dosyaları kapsar.' : item.file;
+    byId('targetName').textContent = item.error ||
+      (unsaved.has(item) ? 'İndirilmemiş değişiklikler var.' : normal);
+  }
+
+  function mayDiscard(action) {
+    return !unsaved.size || confirm(unsaved.size +
+      ' çeviride indirilmemiş değişiklik var. ' + action);
+  }
 
   function refreshSave() {
     saveTarget.disabled = pending.has('target') || !byId('target').value.trim();
@@ -203,7 +239,9 @@ function startPage() {
 
   function clearBatch() {
     batch = [];
-    singleFile = '';
+    single = translationDraft();
+    unsaved.clear();
+    window.removeEventListener('beforeunload', warnOnLeave);
     selector.replaceChildren();
     selector.hidden = true;
   }
@@ -211,8 +249,7 @@ function startPage() {
   function showTarget() {
     const item = batch[selector.selectedIndex];
     byId('target').value = item.text || '';
-    byId('targetName').textContent = item.error ||
-      (item.edited ? 'Düzenlenen metin' : 'Karşılaştırma tüm seçili dosyaları kapsar.');
+    showTargetName(item);
     refreshSave();
   }
   selector.onchange = showTarget;
@@ -223,19 +260,21 @@ function startPage() {
     const name = byId(id + 'Name');
     editor.oninput = () => {
       pending.delete(id);
-      if (id === 'target' && batch.length) {
-        const item = batch[selector.selectedIndex];
+      if (id === 'target') {
+        const item = batch.length ? batch[selector.selectedIndex] : single;
         item.text = editor.value;
-        item.edited = true;
         delete item.error;
+        updateDraft(item);
+      } else {
+        name.textContent = editor.value ? 'Düzenlenen metin' : '';
       }
-      name.textContent = editor.value ? 'Düzenlenen metin' : '';
       reset();
     };
     picker.onchange = async () => {
       const files = Array.from(picker.files);
       if (!files.length) return;
       picker.value = '';
+      if (id === 'target' && !mayDiscard('Mevcut çeviriler yeni seçimle değiştirilsin mi?')) return;
       clearExceptions();
       if (id === 'target') clearBatch();
       pending.set(id, files);
@@ -254,7 +293,7 @@ function startPage() {
       }
       pending.delete(id);
       if (id === 'target' && loaded.length > 1) {
-        batch = loaded;
+        batch = loaded.map(translationDraft);
         for (const [index, item] of batch.entries()) {
           selector.add(new Option((index + 1) + '. ' + item.file, String(index)));
         }
@@ -263,7 +302,7 @@ function startPage() {
         reset();
       } else {
         const item = loaded[0];
-        if (id === 'target' && !item.error) singleFile = item.file;
+        if (id === 'target' && !item.error) single = translationDraft(item);
         editor.value = item.text || '';
         reset(item.error || (editor.value.trim() ? '' : item.file + ' boş.'));
       }
@@ -271,6 +310,7 @@ function startPage() {
   }
 
   byId('clear').onclick = () => {
+    if (!mayDiscard('Tüm metinler temizlensin mi?')) return;
     pending.clear();
     clearExceptions();
     clearBatch();
@@ -282,8 +322,11 @@ function startPage() {
     byId('source').focus();
   };
   byId('sample').onclick = () => {
-    if ((batch.length || sides.some(id => byId(id).value || pending.has(id))) &&
-        !confirm('Mevcut metinler örneklerle değiştirilsin mi?')) return;
+    const action = 'Mevcut metinler örneklerle değiştirilsin mi?';
+    if (unsaved.size) {
+      if (!mayDiscard(action)) return;
+    } else if ((batch.length || sides.some(id => byId(id).value || pending.has(id))) &&
+        !confirm(action)) return;
     pending.clear();
     clearExceptions();
     clearBatch();
@@ -291,6 +334,7 @@ function startPage() {
     const target = { cart: { items: '{{adet}} ürün', pay: '' }, old: 'Eski' };
     byId('source').value = JSON.stringify(source, null, 2);
     byId('target').value = JSON.stringify(target, null, 2);
+    single = translationDraft({ text: byId('target').value });
     for (const id of sides) byId(id + 'Name').textContent = 'Örnek metin';
     showResults();
   };
@@ -301,12 +345,13 @@ function startPage() {
   saveTarget.onclick = () => {
     if (saveTarget.disabled) return;
     const index = selector.selectedIndex;
-    const item = batch[index];
-    if (batch.length && !item) return;
+    const item = batch.length ? batch[index] : single;
+    if (!item) return;
     try {
-      const copy = translationCopy(byId('target').value, item ? item.file : singleFile,
-        item ? index + 1 : 0);
+      const copy = translationCopy(byId('target').value, item.file, batch.length ? index + 1 : 0);
       downloadJson(copy.filename, copy.text);
+      item.baseline = item.text;
+      updateDraft(item);
       saveStatus.dataset.state = 'success';
       saveStatus.textContent = copy.filename + ' için indirme başlatıldı.';
     } catch (error) {

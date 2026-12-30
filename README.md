@@ -27,6 +27,13 @@ installation is required. The interface is in Turkish.
 5. Click **Raporu indir** to save the report as `dilkontrol.json`. A batch report includes file names,
    key paths and placeholder names. Review these before sharing.
 
+In a batch, a dot (•) marks each translation with pending edits. DilKontrol
+asks before clearing, replacing or loading a sample over these edits. Cancel
+to keep all drafts and the current report. Starting a translation download
+clears only that file's marker. Downloading a report clears none. Check that
+your downloads finish before leaving. Browsers may skip the close or reload
+warning, especially on mobile. There is no autosave.
+
 For an intentional extra key, click **İzin ver** beside the finding.
 In a batch, **Tümünde izin ver** allows the same path in every selected target.
 Click a path above the results to revoke the exception. The browser keeps
@@ -103,6 +110,14 @@ için düzenlemeden sonra karşılaştırmayı tekrarla.
 **Raporu indir** sonuçları `dilkontrol.json` dosyasına kaydeder.
 Toplu raporda dosya adları, anahtar yolları ve değişken adları bulunur.
 
+Toplu seçimde • işareti, henüz indirmediğin değişiklikleri gösterir.
+Metinleri temizlerken, yeni çeviri seçerken veya örneği yüklerken
+DilKontrol bu değişiklikler için onay ister. İptal edersen tüm taslaklar
+ve mevcut rapor korunur. Çeviriyi indirmeye başladığında yalnızca o dosyanın
+işareti kalkar. Raporu indirmek işaretleri kaldırmaz. Otomatik kayıt yoktur.
+Tarayıcı, özellikle mobilde, sekmeyi kapatırken veya yenilerken uyarı
+göstermeyebilir. Ayrılmadan önce indirmelerin tamamlandığını kontrol et.
+
 Çeviriye bilerek eklediğin bir anahtar için **İzin ver** düğmesine bas.
 Birden fazla dosya seçtiğinde **Tümünde izin ver** aynı yolu tüm çevirilerde
 kabul eder. İzni kaldırmak için sonuçların üstündeki yola tıkla. Örnekte
@@ -177,6 +192,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Warn before clearing or replacing edited translations that have not been downloaded.
+- Let translators jump from a batch finding to the matching translation editor.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.
