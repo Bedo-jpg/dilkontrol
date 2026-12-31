@@ -73,6 +73,9 @@ function startPage() {
   };
   const summary = byId('summary');
   const list = byId('issues');
+  const batchFilter = byId('batchFilter');
+  const problemsOnly = byId('problemsOnly');
+  const visibleCount = byId('visibleCount');
   const download = byId('download');
   const saveTarget = byId('saveTarget');
   const saveStatus = byId('saveStatus');
@@ -123,6 +126,8 @@ function startPage() {
     refreshSave();
     report = null;
     download.hidden = true;
+    batchFilter.hidden = true;
+    visibleCount.textContent = '';
     list.replaceChildren();
     const ready = byId('source').value.trim() && (batch.length || byId('target').value.trim());
     byId('run').disabled = !ready || pending.size > 0;
@@ -208,6 +213,21 @@ function startPage() {
     }
   }
 
+  function filterBatch() {
+    if (!report?.results) return;
+    // Keep the complete report, file indices and expanded details intact.
+    let visible = 0;
+    for (const [index, result] of report.results.entries()) {
+      const hide = problemsOnly.checked && !result.error && !result.issues.length;
+      list.children[index].hidden = hide;
+      if (!hide) visible++;
+    }
+    visibleCount.textContent = visible
+      ? 'Gösterilen ' + visible + ' / ' + report.results.length + ' dosya'
+      : 'Sorunlu dosya yok.';
+  }
+  problemsOnly.onchange = filterBatch;
+
   function renderBatch(results) {
     let total = 0;
     let failed = 0;
@@ -237,6 +257,8 @@ function startPage() {
     summary.dataset.state = failed ? 'error' : total ? 'warnings' : 'success';
     summary.textContent = results.length + ' dosya · ' + total + ' sorun' +
       (failed ? ' · ' + failed + ' dosya kontrol edilemedi' : '');
+    batchFilter.hidden = false;
+    filterBatch();
   }
 
   function showResults() {
@@ -263,6 +285,7 @@ function startPage() {
 
   function clearBatch() {
     batch = [];
+    problemsOnly.checked = false;
     single = translationDraft();
     unsaved.clear();
     window.removeEventListener('beforeunload', warnOnLeave);

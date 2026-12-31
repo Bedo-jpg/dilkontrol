@@ -66,6 +66,58 @@ function links(node) {
   return node.tag === 'a' ? [node] : (node.children || []).flatMap(links);
 }
 
+test('filter keeps errors and original file positions without changing the full report', async () => {
+  const { get, pick, page } = editorPage();
+  await pick('source', '{"x":"X"}');
+  await pick('target', '{"x":"OK"}', '{}', '{broken', '{"x":"OK"}');
+  get('run').onclick();
+  const rows = get('issues').children;
+  const summary = get('summary').textContent;
+  let report;
+  page.downloadJson = (_, text) => { report = text; };
+  get('download').onclick();
+  const original = report;
+  assert.equal(JSON.parse(original).results.length, 4);
+  assert.equal(get('batchFilter').hidden, false);
+  get('problemsOnly').checked = true;
+  get('problemsOnly').onchange();
+  assert.deepEqual(rows.map(row => row.hidden), [true, false, false, true]);
+  assert.match(get('visibleCount').textContent, /2 \/ 4/);
+  assert.equal(get('summary').textContent, summary);
+  links(rows[2])[0].onclick({ preventDefault() {} });
+  assert.equal(get('targetIndex').selectedIndex, 2);
+  assert.equal(get('target').value, '{broken');
+  report = null;
+  get('download').onclick();
+  assert.equal(report, original);
+  get('problemsOnly').checked = false;
+  get('problemsOnly').onchange();
+  assert.ok(rows.every(row => !row.hidden));
+});
+
+test('filter handles a clean recheck and resets on replacement or single-file checks', async () => {
+  const { get, pick, edit, page } = editorPage();
+  await pick('source', '{"x":"X"}');
+  await pick('target', '{}', '{"x":"OK"}');
+  get('run').onclick();
+  get('problemsOnly').checked = true;
+  get('problemsOnly').onchange();
+  edit('{"x":"fixed"}');
+  assert.equal(get('batchFilter').hidden, true);
+  get('run').onclick();
+  assert.equal(get('problemsOnly').checked, true);
+  assert.match(get('visibleCount').textContent, /Sorunlu dosya yok/);
+  assert.ok(get('issues').children.every(row => row.hidden));
+  page.confirm = () => true;
+  await pick('target', '{}', '{}');
+  get('run').onclick();
+  assert.equal(get('problemsOnly').checked, false);
+  assert.ok(get('issues').children.every(row => !row.hidden));
+  await pick('target', '{}');
+  get('run').onclick();
+  assert.equal(get('batchFilter').hidden, true);
+});
+
 test('batch paths focus the correct same-name draft without invalidating the report', async () => {
   const { get, edit, pick, select, page, prompts } = editorPage();
   await pick('source', '{"menu/a~b":"Home"}');

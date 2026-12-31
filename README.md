@@ -30,6 +30,10 @@ installation is required. The interface is in Turkish.
 5. Click **Raporu indir** to save the report as `dilkontrol.json`. A batch report includes file names,
    key paths and placeholder names. Review these before sharing.
 
+Select **Yalnızca sorunlu dosyalar** to see only files with findings or input
+errors. The summary and downloaded JSON still cover the whole batch. The filter
+stays active when you recheck edits and resets when you select new translations.
+
 In a batch, a dot (•) marks each translation with pending edits. DilKontrol
 asks before clearing, replacing or loading a sample over these edits. Cancel
 to keep all drafts and the current report. Starting a translation download
@@ -119,6 +123,11 @@ için düzenlemeden sonra karşılaştırmayı tekrarla.
 **Raporu indir** sonuçları `dilkontrol.json` dosyasına kaydeder.
 Toplu raporda dosya adları, anahtar yolları ve değişken adları bulunur.
 
+**Yalnızca sorunlu dosyalar** seçeneği, bulgu içeren veya kontrol edilemeyen
+dosyaları gösterir. Özet ve indirilen JSON raporu tüm dosyaları kapsar.
+Düzenlemeleri yeniden kontrol ettiğinde filtre korunur. Yeni çeviri dosyaları
+seçtiğinde filtre sıfırlanır.
+
 Toplu seçimde • işareti, henüz indirmediğin değişiklikleri gösterir.
 Metinleri temizlerken, yeni çeviri seçerken veya örneği yüklerken
 DilKontrol bu değişiklikler için onay ister. İptal edersen tüm taslaklar
@@ -201,6 +210,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Filter batch results to show only translations with findings or input errors.
+- Let translators copy an individual finding with its file name and key path.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

@@ -56,6 +56,10 @@
         <h2 id="summary" role="status" aria-live="polite">Kontrol için iki metin gerekli</h2>
         <button id="download" hidden>Raporu indir</button>
       </div>
+      <div id="batchFilter" hidden>
+        <label><input id="problemsOnly" type="checkbox" aria-controls="issues"> Yalnızca sorunlu dosyalar</label>
+        <span id="visibleCount" role="status"></span>
+      </div>
       <ul id="issues"></ul>
     </section>
     <footer>Bu araç çevirinin yapısını kontrol eder. Anlam ve dil bilgisi kontrolü yapmaz.</footer>
