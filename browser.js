@@ -181,6 +181,44 @@ function startPage() {
     return link;
   }
 
+  function addCopyAction(row, issue, index) {
+    const file = index === undefined ? single.file : batch[index].file;
+    const position = index === undefined ? undefined : index + 1;
+    const button = document.createElement('button');
+    button.className = 'copy-finding';
+    const context = [position, file, issue.path].filter(Boolean).join(' · ');
+    function label(text) {
+      button.textContent = text;
+      button.setAttribute('aria-label', text + ' · ' + context);
+    }
+    label('Kopyala');
+    button.onblur = () => label('Kopyala');
+    let manual;
+    button.onclick = async () => {
+      // Only include diagnostic metadata, never the input texts or other findings.
+      const { code, path, expected, actual } = issue;
+      const text = JSON.stringify({ file: file || undefined, position, code, path, expected, actual }, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        if (manual) manual.hidden = true;
+        label('Kopyalandı');
+      } catch {
+        if (!manual) {
+          manual = document.createElement('textarea');
+          manual.readOnly = true;
+          manual.className = 'manual-copy';
+          manual.setAttribute('aria-label', 'Seçili bulguyu Ctrl+C veya ⌘C ile kopyala');
+          row.append(manual);
+        }
+        manual.hidden = false;
+        manual.value = text;
+        manual.focus();
+        manual.select();
+      }
+    };
+    row.append(button);
+  }
+
   function renderIssues(container, issues, index) {
     for (const issue of issues) {
       const row = document.createElement('li');
@@ -209,6 +247,7 @@ function startPage() {
           ' · Bulunan ' + (issue.actual.join(', ') || '∅');
         row.append(detail);
       }
+      addCopyAction(row, issue, index);
       container.append(row);
     }
   }

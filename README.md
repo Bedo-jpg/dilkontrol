@@ -30,6 +30,11 @@ installation is required. The interface is in Turkish.
 5. Click **Raporu indir** to save the report as `dilkontrol.json`. A batch report includes file names,
    key paths and placeholder names. Review these before sharing.
 
+Click **Kopyala** beside a finding to copy it as JSON. The snippet includes
+the code, key path, file name when available, batch position and any mismatched
+placeholders. It excludes translation values. Review these details before
+sharing. If clipboard access fails, use Ctrl+C or ⌘C on the selected text.
+
 Select **Yalnızca sorunlu dosyalar** to see only files with findings or input
 errors. The summary and downloaded JSON still cover the whole batch. The filter
 stays active when you recheck edits and resets when you select new translations.
@@ -123,6 +128,11 @@ için düzenlemeden sonra karşılaştırmayı tekrarla.
 **Raporu indir** sonuçları `dilkontrol.json` dosyasına kaydeder.
 Toplu raporda dosya adları, anahtar yolları ve değişken adları bulunur.
 
+Bir bulgunun yanındaki **Kopyala** düğmesi hata kodunu, anahtar yolunu ve
+varsa dosya adını, toplu seçim sırasını ve uyuşmayan değişkenleri JSON olarak
+kopyalar. Çeviri değerleri eklenmez. Paylaşmadan önce bilgileri gözden geçir.
+Pano erişimi engellenirse seçili metni Ctrl+C veya ⌘C ile kopyalayabilirsin.
+
 **Yalnızca sorunlu dosyalar** seçeneği, bulgu içeren veya kontrol edilemeyen
 dosyaları gösterir. Özet ve indirilen JSON raporu tüm dosyaları kapsar.
 Düzenlemeleri yeniden kontrol ettiğinde filtre korunur. Yeni çeviri dosyaları
@@ -210,6 +220,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Let translators copy an individual finding with its file name and key path.
+- Let translators narrow a long report by finding type.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

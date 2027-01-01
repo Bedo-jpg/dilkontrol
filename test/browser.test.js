@@ -66,6 +66,46 @@ function links(node) {
   return node.tag === 'a' ? [node] : (node.children || []).flatMap(links);
 }
 
+function copyButtons(node) {
+  return node.className === 'copy-finding' ? [node] : (node.children || []).flatMap(copyButtons);
+}
+
+test('copy one filtered finding with its original file position and escaped key only', async () => {
+  const { get, page, pick } = editorPage();
+  let copied;
+  page.navigator = { clipboard: { writeText: async text => { copied = text; } } };
+  await pick('source', '{"a/b~":"Hello {name}","other":"X"}');
+  await pick('target', '{"a/b~":"{name}","other":"OK"}', '{"a/b~":"private {isim}"}');
+  get('run').onclick();
+  get('problemsOnly').checked = true;
+  get('problemsOnly').onchange();
+  const buttons = copyButtons(get('issues'));
+  assert.equal(buttons.length, 2);
+  await buttons[0].onclick();
+  assert.deepEqual(JSON.parse(copied), {
+    file: 'same.json', position: 2, code: 'placeholder', path: '/a~1b~0',
+    expected: ['{name}'], actual: ['{isim}']
+  });
+  assert.equal(get('targetIndex').selectedIndex, 0);
+  assert.equal(get('download').hidden, false);
+});
+
+test('single-file copies identify the target and pasted input does not invent a file name', async () => {
+  const { get, page, pick, edit } = editorPage();
+  let copied;
+  page.navigator = { clipboard: { writeText: async text => { copied = JSON.parse(text); } } };
+  await pick('source', '{}');
+  edit('{"a":"private"}');
+  get('run').onclick();
+  await copyButtons(get('issues'))[0].onclick();
+  assert.deepEqual(copied, {code:'extra', path:'/a'});
+  page.confirm = () => true;
+  await pick('target', '{"a":"private"}');
+  get('run').onclick();
+  await copyButtons(get('issues'))[0].onclick();
+  assert.deepEqual(copied, {file:'same.json', code:'extra', path:'/a'});
+});
+
 test('filter keeps errors and original file positions without changing the full report', async () => {
   const { get, pick, page } = editorPage();
   await pick('source', '{"x":"X"}');
