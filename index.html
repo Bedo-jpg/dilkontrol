@@ -56,8 +56,13 @@
         <h2 id="summary" role="status" aria-live="polite">Kontrol için iki metin gerekli</h2>
         <button id="download" hidden>Raporu indir</button>
       </div>
-      <div id="batchFilter" hidden>
-        <label><input id="problemsOnly" type="checkbox" aria-controls="issues"> Yalnızca sorunlu dosyalar</label>
+      <div id="reportFilters" hidden>
+        <label>Bulgu türü
+          <select id="findingType" aria-controls="issues">
+            <option value="">Tüm türler</option>
+          </select>
+        </label>
+        <label id="batchFilter" hidden><input id="problemsOnly" type="checkbox" aria-controls="issues"> Yalnızca sorunlu dosyalar</label>
         <span id="visibleCount" role="status"></span>
       </div>
       <ul id="issues"></ul>

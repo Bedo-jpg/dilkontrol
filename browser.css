@@ -53,7 +53,7 @@ select {
   color: #163953;
   font: inherit;
 }
-#batchFilter:not([hidden]) {
+#reportFilters:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -62,11 +62,12 @@ select {
   padding: 0 18px 14px;
   font-size: 14px;
 }
-#batchFilter label { display: flex; align-items: center; gap: 9px; min-height: 32px; cursor: pointer; }
+#reportFilters label:not([hidden]) { display: flex; align-items: center; gap: 9px; min-height: 32px; cursor: pointer; }
+#findingType { width: auto; min-width: 0; margin: 0; cursor: pointer; }
 #problemsOnly { width: 18px; height: 18px; accent-color: #006c60; margin: 0; cursor: pointer; }
 #visibleCount { color: #485f71; }
 .file-result { display: block; padding: 0; }
-.file-result[hidden] { display: none; }
+#issues li[hidden] { display: none; }
 .file-result a { color: #00655b; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .file-result a:hover { color: #003d36; text-decoration-thickness: 2px; }
 .file-result summary, .file-result > div {

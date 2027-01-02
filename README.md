@@ -35,9 +35,12 @@ the code, key path, file name when available, batch position and any mismatched
 placeholders. It excludes translation values. Review these details before
 sharing. If clipboard access fails, use Ctrl+C or ⌘C on the selected text.
 
-Select **Yalnızca sorunlu dosyalar** to see only files with findings or input
-errors. The summary and downloaded JSON still cover the whole batch. The filter
-stays active when you recheck edits and resets when you select new translations.
+Use **Bulgu türü** to focus on one kind of finding in a single file or a batch.
+For example, select **Eksik anahtar** for missing keys. Files with input errors
+stay visible. Choose **Tüm türler** to return to all types and restore the
+**Yalnızca sorunlu dosyalar** checkbox, which hides clean files.
+Filters affect only the display. The summary and downloaded JSON remain complete.
+Rechecking edits keeps your filters. Selecting new translation files resets them.
 
 In a batch, a dot (•) marks each translation with pending edits. DilKontrol
 asks before clearing, replacing or loading a sample over these edits. Cancel
@@ -133,10 +136,12 @@ varsa dosya adını, toplu seçim sırasını ve uyuşmayan değişkenleri JSON 
 kopyalar. Çeviri değerleri eklenmez. Paylaşmadan önce bilgileri gözden geçir.
 Pano erişimi engellenirse seçili metni Ctrl+C veya ⌘C ile kopyalayabilirsin.
 
-**Yalnızca sorunlu dosyalar** seçeneği, bulgu içeren veya kontrol edilemeyen
-dosyaları gösterir. Özet ve indirilen JSON raporu tüm dosyaları kapsar.
-Düzenlemeleri yeniden kontrol ettiğinde filtre korunur. Yeni çeviri dosyaları
-seçtiğinde filtre sıfırlanır.
+Tek dosyada veya toplu raporda **Bulgu türü** listesinden örneğin **Eksik anahtar**
+seçerek yalnızca bu bulgulara bakabilirsin. Kontrol edilemeyen dosyalar görünür
+kalır. **Tüm türler** seçildiğinde, sorunsuz dosyaları gizleyen **Yalnızca sorunlu
+dosyalar** kutusu önceki ayarıyla yeniden etkinleşir.
+Özet ve indirilen JSON raporu tüm sonuçları kapsar. Düzenlemeleri yeniden kontrol
+ettiğinde filtreler korunur. Yeni çeviri dosyaları seçtiğinde filtreler sıfırlanır.
 
 Toplu seçimde • işareti, henüz indirmediğin değişiklikleri gösterir.
 Metinleri temizlerken, yeni çeviri seçerken veya örneği yüklerken
@@ -220,6 +225,6 @@ For a fix, include a regression test. Issues in Turkish or English are welcome.
 
 ### Roadmap
 
-- Let translators narrow a long report by finding type.
+- Let translators search finding paths within the selected type.
 
 MIT licensed. Initial implementation and tests were developed with Codex assistance.

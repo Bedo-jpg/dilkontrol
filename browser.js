@@ -73,6 +73,10 @@ function startPage() {
   };
   const summary = byId('summary');
   const list = byId('issues');
+  const reportFilters = byId('reportFilters');
+  const findingType = byId('findingType');
+  for (const [code, label] of Object.entries(labels)) findingType.add(new Option(label, code));
+  const batchViews = [];
   const batchFilter = byId('batchFilter');
   const problemsOnly = byId('problemsOnly');
   const visibleCount = byId('visibleCount');
@@ -125,6 +129,8 @@ function startPage() {
   function reset(message) {
     refreshSave();
     report = null;
+    batchViews.length = 0;
+    reportFilters.hidden = true;
     download.hidden = true;
     batchFilter.hidden = true;
     visibleCount.textContent = '';
@@ -252,20 +258,51 @@ function startPage() {
     }
   }
 
-  function filterBatch() {
-    if (!report?.results) return;
-    // Keep the complete report, file indices and expanded details intact.
-    let visible = 0;
-    for (const [index, result] of report.results.entries()) {
-      const hide = problemsOnly.checked && !result.error && !result.issues.length;
-      list.children[index].hidden = hide;
-      if (!hide) visible++;
+  function filterIssues(items, issues, code) {
+    let matches = 0;
+    for (const [i, issue] of issues.entries()) {
+      const show = !code || issue.code === code;
+      items.children[i].hidden = !show;
+      if (show) matches++;
     }
-    visibleCount.textContent = visible
-      ? 'Gösterilen ' + visible + ' / ' + report.results.length + ' dosya'
-      : 'Sorunlu dosya yok.';
+    return matches;
   }
-  problemsOnly.onchange = filterBatch;
+
+  function findingCount(matches, total) {
+    return matches ? matches + ' / ' + total + ' bulgu' : 'Bu türle eşleşen bulgu yok.';
+  }
+
+  function filterReport() {
+    if (!report) return;
+    const code = findingType.value;
+    if (report.issues) {
+      const matches = filterIssues(list, report.issues, code);
+      visibleCount.textContent = code ? findingCount(matches, report.issues.length) : '';
+      return;
+    }
+    // Change only visibility and counts. Preserve file positions, open details and exports.
+    problemsOnly.disabled = Boolean(code);
+    let visible = 0;
+    let matches = 0;
+    let total = 0;
+    for (const [index, result] of report.results.entries()) {
+      const { row, heading, items } = batchViews[index];
+      const count = result.issues?.length || 0;
+      const shown = count ? filterIssues(items, result.issues, code) : 0;
+      if (count) {
+        heading.textContent = (index + 1) + '. ' + result.file + ' · ' +
+          (code ? shown + ' / ' : '') + count + ' sorun';
+      }
+      row.hidden = Boolean((code || problemsOnly.checked) && !result.error && !shown);
+      if (!row.hidden) visible++;
+      matches += shown;
+      total += count;
+    }
+    const files = 'Gösterilen ' + visible + ' / ' + report.results.length + ' dosya';
+    visibleCount.textContent = code ? files + ' · ' + findingCount(matches, total)
+      : visible ? files : 'Sorunlu dosya yok.';
+  }
+  problemsOnly.onchange = findingType.onchange = filterReport;
 
   function renderBatch(results) {
     let total = 0;
@@ -278,26 +315,25 @@ function startPage() {
       if (result.error) failed++;
       const heading = document.createElement(count ? 'summary' : 'div');
       heading.dataset.state = result.error ? 'error' : count ? 'warnings' : 'success';
-      heading.textContent = (index + 1) + '. ' + result.file + ' · ' +
-        (result.error || (count ? count + ' sorun' : 'Sorun yok'));
+      const items = count ? document.createElement('ul') : null;
       if (count) {
         const details = document.createElement('details');
-        const items = document.createElement('ul');
         renderIssues(items, result.issues, index);
         details.open = true;
         details.append(heading, items);
         row.append(details);
       } else {
+        heading.textContent = (index + 1) + '. ' + result.file + ' · ' + (result.error || 'Sorun yok');
         if (result.error) heading.append(' · ', editorLink(index, 'Çeviriyi düzenle'));
         row.append(heading);
       }
+      batchViews.push({ row, heading, items });
       list.append(row);
     }
     summary.dataset.state = failed ? 'error' : total ? 'warnings' : 'success';
     summary.textContent = results.length + ' dosya · ' + total + ' sorun' +
       (failed ? ' · ' + failed + ' dosya kontrol edilemedi' : '');
     batchFilter.hidden = false;
-    filterBatch();
   }
 
   function showResults() {
@@ -316,6 +352,8 @@ function startPage() {
         renderIssues(list, issues);
       }
       if (allowExtra.length) report.allowExtra = allowExtra;
+      reportFilters.hidden = false;
+      filterReport();
       download.hidden = false;
     } catch (error) {
       reset(error.message);
@@ -324,6 +362,7 @@ function startPage() {
 
   function clearBatch() {
     batch = [];
+    findingType.value = '';
     problemsOnly.checked = false;
     single = translationDraft();
     unsaved.clear();

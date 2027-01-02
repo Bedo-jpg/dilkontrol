@@ -44,7 +44,7 @@ function editorPage() {
     }
   };
   page.window = new EventTarget();
-  page.Option = class { constructor(text) { this.text = text; } };
+  page.Option = class { constructor(text, value) { this.text = text; this.value = value; } };
   const prompts = [];
   page.confirm = message => { prompts.push(message); return false; };
   page.downloadJson = () => {};
@@ -104,6 +104,92 @@ test('single-file copies identify the target and pasted input does not invent a 
   get('run').onclick();
   await copyButtons(get('issues'))[0].onclick();
   assert.deepEqual(copied, {file:'same.json', code:'extra', path:'/a'});
+});
+
+test('finding type filters single results and keeps the complete download', () => {
+  const { get, page } = editorPage();
+  get('sample').onclick();
+  const type = get('findingType');
+  assert.equal(get('reportFilters').hidden, false);
+  assert.equal(get('batchFilter').hidden, true);
+  assert.deepEqual(type.options.map(option => option.value).sort(),
+    ['blank', 'extra', 'missing', 'placeholder', 'type']);
+  const rows = get('issues').children;
+  type.value = 'placeholder';
+  type.onchange();
+  const shown = rows.filter(row => !row.hidden);
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].children[1].textContent, '/cart/items');
+  assert.match(get('visibleCount').textContent, /1 \/ 4/);
+  let saved;
+  page.downloadJson = (_, text) => { saved = JSON.parse(text); };
+  get('download').onclick();
+  assert.equal(saved.issues.length, 4);
+  type.value = 'type';
+  type.onchange();
+  assert.ok(rows.every(row => row.hidden));
+  assert.match(get('visibleCount').textContent, /eşleşen bulgu yok/i);
+  type.value = '';
+  type.onchange();
+  assert.ok(rows.every(row => !row.hidden));
+  assert.equal(get('visibleCount').textContent, '');
+});
+
+test('batch type filter keeps file errors, original positions, expansion and full export', async () => {
+  const { get, pick, page } = editorPage();
+  await pick('source', '{"x":"X","y":"Y"}');
+  await pick('target', '{"x":"X","y":"Y"}', '{}', '{"x":""}', '{bad');
+  get('run').onclick();
+  const rows = get('issues').children;
+  const details = rows[2].children[0];
+  details.open = false;
+  let saved;
+  page.downloadJson = (_, text) => { saved = text; };
+  get('download').onclick();
+  const original = saved;
+  get('problemsOnly').checked = true;
+  const type = get('findingType');
+  type.value = 'blank';
+  type.onchange();
+  assert.deepEqual(rows.map(row => row.hidden), [true, true, false, false]);
+  assert.match(details.children[0].textContent, /1 \/ 2/);
+  assert.equal(details.open, false);
+  const matching = details.children[1].children.filter(row => !row.hidden);
+  assert.equal(matching.length, 1);
+  links(matching[0])[0].onclick({ preventDefault() {} });
+  assert.equal(get('targetIndex').selectedIndex, 2);
+  type.value = 'extra';
+  type.onchange();
+  assert.deepEqual(rows.map(row => row.hidden), [true, true, true, false]);
+  assert.match(get('visibleCount').textContent, /eşleşen bulgu yok/i);
+  saved = null;
+  get('download').onclick();
+  assert.equal(saved, original);
+  type.value = '';
+  type.onchange();
+  assert.deepEqual(rows.map(row => row.hidden), [true, false, false, false]);
+  assert.equal(details.open, false);
+  assert.equal(details.children[0].textContent, '3. same.json · 2 sorun');
+});
+
+test('type selection survives edits and resets for a replacement target', async () => {
+  const { get, pick, edit, page } = editorPage();
+  await pick('source', '{"x":"X"}');
+  await pick('target', '{}');
+  get('run').onclick();
+  const type = get('findingType');
+  type.value = 'missing';
+  type.onchange();
+  edit('{"x":""}');
+  assert.equal(get('reportFilters').hidden, true);
+  get('run').onclick();
+  assert.equal(type.value, 'missing');
+  assert.equal(get('issues').children[0].hidden, true);
+  page.confirm = () => true;
+  await pick('target', '{"x":""}');
+  get('run').onclick();
+  assert.equal(type.value, '');
+  assert.equal(get('issues').children[0].hidden, false);
 });
 
 test('filter keeps errors and original file positions without changing the full report', async () => {
